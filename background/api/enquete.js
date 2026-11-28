@@ -26,7 +26,7 @@ import { octetsVersBase64 } from '../../ui/lib/bytes.js';
 import { hoteAVerifier, NOM_HOTE } from '../../ui/lib/verification-site.js';
 
 /* Le meme texte que le rejeu : l interface sait deja le traduire. */
-const DESACTIVE = 'Le rejeu est desactive. Reglages -> Interception active -> Autoriser le rejeu.';
+export const DESACTIVE = 'Le rejeu est desactive. Reglages -> Interception active -> Autoriser le rejeu.';
 const DELAI = 15000;
 
 export const RESOLVEURS_DOH = {
@@ -36,7 +36,7 @@ export const RESOLVEURS_DOH = {
 };
 
 /** fetch, abandonne au bout de quinze secondes. */
-async function avecDelai(url, init, delai = DELAI) {
+export async function avecDelai(url, init, delai = DELAI) {
   const controle = new AbortController();
   const minuteur = setTimeout(() => controle.abort(), delai);
   try { return await fetch(url, { ...init, signal: controle.signal }); }
@@ -46,9 +46,9 @@ async function avecDelai(url, init, delai = DELAI) {
   } finally { clearTimeout(minuteur); }
 }
 
-const message = e => String((e && e.message) || e);
+export const message = e => String((e && e.message) || e);
 
-function adresseHttps(texte) {
+export function adresseHttps(texte) {
   try {
     const u = new URL(String(texte || '').trim());
     return u.protocol === 'https:' && u.hostname ? u.href : null;
@@ -58,7 +58,7 @@ function adresseHttps(texte) {
 /* ------------------------------ Verifier un site -------------------------- */
 /* L enregistrement que la capture a fait d une requete marquee. Il peut
    arriver un peu apres la reponse : on l attend deux secondes au plus. */
-async function enregistrementMarque(marque, attente = 2000) {
+export async function enregistrementMarque(marque, attente = 2000) {
   const fin = Date.now() + attente;
   let trouve = null;
   for (;;) {
@@ -76,7 +76,7 @@ async function enregistrementMarque(marque, attente = 2000) {
   }
 }
 
-async function sonder(url, marque, lireCorps) {
+export async function sonder(url, marque, lireCorps) {
   const debut = Date.now();
   try {
     const res = await avecDelai(url, {

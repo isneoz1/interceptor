@@ -5,10 +5,13 @@
  * d une transformation precedente, ou d une requete capturee (menu contextuel
  * du tableau, onglets du detail).
  *
- * Tout se passe en local, sauf la famille « Interroger le reseau » — verifier
- * un site, une requete, une requete GraphQL, un flux, une connexion
- * WebSocket, une resolution DNS, une question RDAP — qui n emet rien sans un
- * clic, et, hors du resolveur de Firefox, sans l autorisation du rejeu.
+ * Tout se passe en local, sauf deux familles : « Interroger le reseau » —
+ * une requete, une requete GraphQL, un flux, une connexion WebSocket, une
+ * resolution DNS, une question RDAP — et « Enqueter sur un site » — verifier
+ * un site, suivre ses redirections, lire ses certificats emis, sonder son
+ * CORS, lire son robots.txt. Aucune n emet rien sans un clic, et, hors du
+ * resolveur de Firefox, sans l autorisation du rejeu. Explorer une API ne
+ * va chercher une description que sur demande.
  *
  * Sous le texte de travail, des suggestions disent quels outils sauront le
  * lire (lib/aiguillage.js) : un clic y mene.
@@ -39,17 +42,24 @@ import { panneauChercher } from './tools-chercher.js';
 import { panneauCode } from './tools-code.js';
 import { panneauOtp } from './tools-otp.js';
 import { panneauReponse } from './tools-reponse.js';
-import { panneauRequete } from './tools-requete.js';
+import { panneauRequete, oublierRemplis } from './tools-requete.js';
 import { panneauDns } from './tools-dns.js';
 import { panneauWebSocket } from './tools-websocket.js';
 import { panneauVerifier } from './tools-verifier.js';
 import { panneauGraphql } from './tools-graphql.js';
 import { panneauSse } from './tools-sse.js';
 import { panneauRdap } from './tools-rdap.js';
+import { panneauRedirections, panneauCertificats, panneauCors, panneauRobots } from './tools-enquete.js';
+import { panneauApi } from './tools-api.js';
+import { panneauHar } from './tools-har.js';
+import { panneauCourriel } from './tools-courriel.js';
+import { panneauChaine, panneauCsr } from './tools-pki.js';
+import { panneauWebhook } from './tools-webhook.js';
+import { panneauTypes, panneauSecurite } from './tools-produire.js';
 import { suggererOutils } from '../lib/aiguillage.js';
 
-/* Les outils, ranges par intention plutot qu en une seule rangee de trente
-   boutons. On cherche « ce que je veux faire », pas le nom de l outil : les
+/* Les outils, ranges par intention plutot qu en une seule rangee de
+   quarante-six boutons. On cherche « ce que je veux faire », pas le nom de l outil : les
    familles portent donc des verbes, et chacune tient sur une ligne. */
 /* Exporte pour la palette de commandes, qui construit son registre a partir
    de cette table plutot que d en recopier une. */
@@ -66,19 +76,21 @@ export const FAMILLES = [
     ['cles', 'Cles et essais'],
     ['cle', 'Cle publique'],
     ['jwt', 'JWT'],
-    ['otp', 'Codes OTP']
+    ['otp', 'Codes OTP'],
+    ['chaine', 'Chaine de certificats'],
+    ['webhook', 'Signature de webhook']
   ]],
   ['Reseau et HTTP', [
     ['url', 'URL'],
     ['adresse', 'Adresse IP'],
     ['entetes', 'Entetes'],
     ['reponse', 'Lire une reponse'],
+    ['api', 'Explorer une API'],
     ['reference', 'Reference']
   ]],
-  /* Les seuls outils qui emettent : regroupes, pour qu on sache d un regard
-     lesquels touchent au reseau. */
+  /* Les seuls outils qui emettent : regroupes en deux familles, pour qu on
+     sache d un regard lesquels touchent au reseau. */
   ['Interroger le reseau', [
-    ['verifier', 'Verifier un site'],
     ['requete', 'Envoyer une requete'],
     ['graphql', 'Client GraphQL'],
     ['sse', 'Flux HTTP (SSE)'],
@@ -86,8 +98,16 @@ export const FAMILLES = [
     ['dns', 'Resolution DNS'],
     ['rdap', 'Whois (RDAP)']
   ]],
+  ['Enqueter sur un site', [
+    ['verifier', 'Verifier un site'],
+    ['redirections', 'Suivre les redirections'],
+    ['certificats', 'Certificats emis'],
+    ['cors', 'Tester le CORS'],
+    ['robots', 'Lire un robots.txt']
+  ]],
   ['Lire et mesurer', [
     ['analyse', 'Structures'],
+    ['courriel', 'En-tetes d un e-mail'],
     ['identifier', 'Identifier'],
     ['mesures', 'Mesures'],
     ['temps', 'Horodatage'],
@@ -98,11 +118,15 @@ export const FAMILLES = [
     ['chercher', 'Chercher'],
     ['regex', 'Expression reguliere'],
     ['comparer', 'Comparer'],
+    ['har', 'Comparer deux HAR'],
     ['patch', 'JSON Patch']
   ]],
   ['Produire', [
     ['generer', 'Generer'],
-    ['importer', 'Importer une requete']
+    ['importer', 'Importer une requete'],
+    ['types', 'Types depuis JSON'],
+    ['securite', 'En-tetes de securite'],
+    ['csr', 'Cle et CSR']
   ]]
 ];
 
@@ -151,7 +175,21 @@ const etat = {
   gqlUrl: '', gqlEntetes: '', gqlRequete: null, gqlVariables: '', gqlOperation: '', gqlEnvoi: false,
   gqlIntrospection: false, gqlErreur: null, gqlReponse: null, gqlSchema: null, gqlFiltre: '',
   sseUrl: null, sseMethode: 'GET', sseEntetes: '', sseCorps: '', sseForme: 'auto', sseId: '',
-  rdapRequete: null, rdapServeur: '', rdapEnCours: false, rdapErreur: null, rdapResultats: []
+  rdapRequete: null, rdapServeur: '', rdapEnCours: false, rdapErreur: null, rdapResultats: [],
+  /* 6.3 : enqueter sur un site, explorer une API, comparer des HAR, lire un
+     courriel, la PKI, les webhooks, produire types et en-tetes. */
+  redirLien: null, redirEnCours: false, redirErreur: null, redirResultats: [],
+  ctDomaine: null, ctSource: 'crtsh', ctSous: true, ctExpires: false, ctEnCours: false, ctErreur: null, ctResultat: null,
+  corsUrl: null, corsOrigine: 'https://example.org', corsMethode: 'GET', corsEntetes: '', corsCredits: false, corsPrive: false,
+  corsEnCours: false, corsResultat: null, corsErreur: null, corsDangers: null, corsDangersFaits: false,
+  robotsHote: null, robotsEnCours: false, robotsResultat: null, robotsAgent: 'Googlebot', robotsChemin: '/',
+  apiUrl: '', apiEnCours: false, apiErreur: null, apiEssais: null, apiTexte: null, apiSource: null, apiServeur: null, apiFiltre: '',
+  harA: null, harB: null, harAutre: '', harSansRequete: false,
+  chaineNom: '', chaineSource: null, chaineResultat: null, chaineErreur: null,
+  csrType: 'p256', csrSujet: null, csrNoms: '', csrJours: 365, csrAutorite: false, csrCleExistante: '', csrEnCours: false,
+  csrResultat: null, csrLueSource: null, csrLue: null,
+  whFournisseur: null, whDetecte: null, whSecret: '', whUrl: '', whResultat: null, whSignes: null,
+  typesLangage: 'typescript', typesNom: 'Root', secOptions: null, secCible: 'nginx'
 };
 
 /** Ouvre la reference sur une question deja posee : la famille et le mot
@@ -193,7 +231,9 @@ export function poser(texte, { bascule = true, vers = null, famille = null, tran
   etat.fabErreur = null;
   etat.xorCandidats = null;
   /* Un formulaire vide se remplit du nouveau texte (une commande cURL, une
-     adresse) ; un formulaire deja ecrit a la main n est jamais ecrase. */
+     adresse), comme un formulaire rempli d apres l ancien texte et laisse tel
+     quel ; un formulaire ecrit a la main n est jamais ecrase. */
+  oublierRemplis(etat);
   if (!etat.reqUrl) etat.reqUrl = null;
   if (!etat.dnsNom) etat.dnsNom = null;
   if (!etat.wsUrl) etat.wsUrl = null;
@@ -201,6 +241,12 @@ export function poser(texte, { bascule = true, vers = null, famille = null, tran
   if (!etat.gqlRequete) etat.gqlRequete = null;
   if (!etat.sseUrl) etat.sseUrl = null;
   if (!etat.rdapRequete) etat.rdapRequete = null;
+  if (!etat.redirLien) etat.redirLien = null;
+  if (!etat.ctDomaine) etat.ctDomaine = null;
+  if (!etat.corsUrl) etat.corsUrl = null;
+  if (!etat.robotsHote) etat.robotsHote = null;
+  etat.whResultat = null;
+  etat.whSignes = null;
   etat.questionRef = undefined;
   sortie = null;
   if (vers && ONGLETS.some(([id]) => id === vers)) onglet = vers;
@@ -323,6 +369,18 @@ function dessiner() {
   else if (onglet === 'graphql') box.appendChild(panneauGraphql(entree, etat, redessiner));
   else if (onglet === 'sse') box.appendChild(panneauSse(entree, etat, redessiner));
   else if (onglet === 'rdap') box.appendChild(panneauRdap(entree, etat, redessiner));
+  else if (onglet === 'redirections') box.appendChild(panneauRedirections(entree, etat, redessiner));
+  else if (onglet === 'certificats') box.appendChild(panneauCertificats(entree, etat, redessiner));
+  else if (onglet === 'cors') box.appendChild(panneauCors(entree, etat, redessiner));
+  else if (onglet === 'robots') box.appendChild(panneauRobots(entree, etat, redessiner));
+  else if (onglet === 'api') box.appendChild(panneauApi(entree, etat, redessiner));
+  else if (onglet === 'har') box.appendChild(panneauHar(entree, etat, redessiner));
+  else if (onglet === 'courriel') box.appendChild(panneauCourriel(entree, etat, redessiner));
+  else if (onglet === 'chaine') box.appendChild(panneauChaine(entree, etat, redessiner));
+  else if (onglet === 'csr') box.appendChild(panneauCsr(entree, etat, redessiner));
+  else if (onglet === 'webhook') box.appendChild(panneauWebhook(entree, etat, redessiner));
+  else if (onglet === 'types') box.appendChild(panneauTypes(entree, etat, redessiner));
+  else if (onglet === 'securite') box.appendChild(panneauSecurite(entree, etat, redessiner));
   else if (onglet === 'generer') box.appendChild(panneauGenerateurs(reprendre, etat, redessiner));
   else if (onglet === 'importer') box.appendChild(panneauImport(entree, etat, redessiner));
 }

@@ -28,7 +28,8 @@ import {
   texteTxt, classerTxt, lireSpf, lireDmarc, lireCaa, lireMx, lireSvcb, lireSoa, lireMtaSts, lireTlsRpt, lireDkim,
   bilanDomaine, QUESTIONS_BILAN
 } from '../lib/dns-lectures.js';
-import { envoiPermis, boutonAutoriser } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, rempliDepuisTexte } from './tools-requete.js';
+import { deplierSpf, lignesSpf, chercherSelecteursDkim, txtDeReponse, SELECTEURS_DKIM } from '../lib/courriel-dns.js';
 
 const SYMBOLE = { present: '✓', absent: '—', partiel: '◐', inoperant: '✗', info: '·' };
 const RESOLVEURS = [['cloudflare', 'Cloudflare (1.1.1.1)'], ['google', 'Google (8.8.8.8)'], ['quad9', 'Quad9 (9.9.9.9)'],
@@ -129,7 +130,10 @@ export function panneauDns(entree, etat, redessiner) {
   const box = frag();
   box.appendChild(sec('Resolution DNS', 'le resolveur de Firefox, ou tous les enregistrements par DNS sur HTTPS'));
 
-  if (etat.dnsNom == null) etat.dnsNom = nomDepuisTexte(entree);
+  if (etat.dnsNom == null) {
+    etat.dnsNom = nomDepuisTexte(entree);
+    rempliDepuisTexte(etat, ['dnsNom']);
+  }
   const mode = el('select', { dataset: { champ: 'dns-mode' } });
   for (const [valeur, libelle] of [['firefox', 'Resolveur de Firefox (adresses)'], ['doh', 'DNS sur HTTPS (tous les types)']]) {
     mode.appendChild(el('option', { value: valeur, text: t(libelle), selected: (etat.dnsMode || 'firefox') === valeur }));
@@ -287,8 +291,63 @@ function panneauDoh(box, etat, redessiner, nom) {
       redessiner();
     }));
   }
+  /* SPF deplie et selecteurs DKIM : des TXT, poses par le meme resolveur. */
+  const txt = async nomTxt => {
+    const res = await demander(nomTxt, 'TXT');
+    if (res.error) return { erreur: res.error };
+    try {
+      const m = lireMessageDns(base64VersOctets(res.resultat.octets));
+      return { textes: txtDeReponse(m), vide: m.rcodeNom === 'NXDOMAIN' || !m.reponses.length };
+    } catch (e) { return { erreur: e }; }
+  };
+  if (envoiPermis()) {
+    actions.appendChild(button(etat.dnsSpfEnCours ? 'Depliage…' : 'Deplier le SPF', async () => {
+      if (etat.dnsSpfEnCours) return;
+      lire();
+      const cible = cibleDe();
+      if (!cible || cible.type === 'PTR') return toast('Nom de domaine attendu, par exemple example.com', false);
+      etat.dnsSpfEnCours = true;
+      redessiner();
+      try { etat.dnsSpf = { nom: cible.nom, ...(await deplierSpf(cible.nom, txt)) }; }
+      catch (e) { toast(te(e), false); }
+      etat.dnsSpfEnCours = false;
+      redessiner();
+    }));
+    actions.appendChild(button(etat.dnsDkimEnCours ? 'Recherche…' : 'Chercher les cles DKIM', async () => {
+      if (etat.dnsDkimEnCours) return;
+      lire();
+      const cible = cibleDe();
+      if (!cible || cible.type === 'PTR') return toast('Nom de domaine attendu, par exemple example.com', false);
+      etat.dnsDkimEnCours = true;
+      redessiner();
+      try { etat.dnsDkim = { nom: cible.nom, trouves: await chercherSelecteursDkim(cible.nom, txt) }; }
+      catch (e) { toast(te(e), false); }
+      etat.dnsDkimEnCours = false;
+      redessiner();
+    }));
+  }
   actions.appendChild(el('label', { class: 'inline' }, [dnssec, el('span', { text: t('Demander les signatures DNSSEC (bit DO)') })]));
   box.appendChild(actions);
+  if (etat.dnsSpf) {
+    const s = etat.dnsSpf;
+    box.appendChild(sec(tp('SPF de {nom}, deplie', { nom: s.nom }), tp('{n} recherche(s)', { n: s.recherches })));
+    for (const f of s.faits) box.appendChild(el('p', { class: f.grave ? 'note warn' : 'note', text: tp(f.cle, f.valeurs) }));
+    for (const l of lignesSpf(s.arbre)) {
+      add(box, kv('\u00a0'.repeat(l.profondeur * 3) + (l.via ? l.via + ' ' : '') + l.domaine, l.enregistrement || te(l.erreur || ''), { copy: !!l.enregistrement, hl: !!l.erreur }));
+    }
+    if (s.adresses.length) add(box, kv('Adresses autorisees', s.adresses.map(a => a.adresse).join(', '), { copy: true }));
+  }
+  if (etat.dnsDkim) {
+    const d = etat.dnsDkim;
+    box.appendChild(sec(tp('Cles DKIM de {nom}', { nom: d.nom }), tp('{n} selecteur(s) trouve(s) sur {t} essayes', { n: d.trouves.length, t: SELECTEURS_DKIM.length })));
+    if (!d.trouves.length) box.appendChild(el('p', { class: 'note', text: t('Aucun selecteur courant ne repond : le domaine en emploie peut-etre un autre, lisible dans l en-tete DKIM-Signature (s=) d un message recu.') }));
+    for (const x of d.trouves) {
+      const c = x.cle;
+      /* Un nom DNS, pas une phrase : il ne se traduit pas. */
+      const nomDkim = x.selecteur + '._domainkey';
+      add(box, kv(nomDkim, c ? [c.k.toUpperCase(), c.revoquee ? t('revoquee') : c.octetsCle ? tp('{n} octets de cle', { n: c.octetsCle }) : '', c.tests ? t('mode test') : ''].filter(Boolean).join('  ·  ') : x.texte, { copy: true, hl: !!(c && c.revoquee) }));
+    }
+  }
 
   if (etat.dnsErreur) box.appendChild(el('p', { class: 'note warn', text: t('Echec : ') + te(etat.dnsErreur) }));
   const b = etat.dnsBilan;

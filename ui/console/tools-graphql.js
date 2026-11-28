@@ -20,7 +20,7 @@ import { operationsGraphql, lireRequeteGraphql, lireReponseGraphql, faitsGraphql
 import {
   REQUETE_INTROSPECTION, lireSchemaIntrospection, champsRacine, signatureChamp, squeletteOperation, chercherSchema
 } from '../lib/graphql-schema.js';
-import { envoiPermis, boutonAutoriser, lignesVersEntetes } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, lignesVersEntetes, rempliDepuisTexte } from './tools-requete.js';
 
 const RACINES = [['query', 'Requetes (Query)'], ['mutation', 'Mutations'], ['subscription', 'Abonnements (Subscription)']];
 
@@ -106,6 +106,7 @@ export function panneauGraphql(entree, etat, redessiner) {
     etat.gqlRequete = lu ? lu.requete : '';
     etat.gqlVariables = lu ? lu.variables : '';
     etat.gqlOperation = lu ? lu.operation : '';
+    rempliDepuisTexte(etat, ['gqlRequete', 'gqlVariables', 'gqlOperation']);
   }
   const url = el('input', {
     type: 'text', class: 'field', spellcheck: 'false', value: etat.gqlUrl || '',

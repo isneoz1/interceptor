@@ -26,7 +26,9 @@ import { lireJwks, verifierAvecJeu, nomCle } from '../lib/jwks.js';
 import { frequences, caracteresCaches } from '../lib/codecs-text.js';
 import { dureeLisible } from '../lib/temps.js';
 import { lirePhp, versJs, ressemblePhp } from '../lib/php-serialise.js';
-import { ecrireValeurJson } from '../lib/json-exact.js';
+import { ecrireValeurJson, lireJson, versValeur } from '../lib/json-exact.js';
+import { lireYaml, yamlVersJson, ressembleYaml } from '../lib/yaml.js';
+import { lireArbreXml } from '../lib/xml-lecture.js';
 
 /* ---------------------------------- JWT ----------------------------------- */
 export function panneauJwt(entree, etat, redessiner, reprendre) {
@@ -475,7 +477,74 @@ export function panneauAnalyse(entree) {
         t('Serialisation PHP illisible : ') + te(e) }));
     }
   }
+
+  /* Documents structures, en arbre : JSON lu sans perte, YAML (OpenAPI,
+     Kubernetes, docker-compose, CI), XML. */
+  const doc = brut.trim();
+  let estJson = false;
+  if (/^[[{]/.test(doc)) {
+    try {
+      const valeur = lireJson(doc);
+      estJson = true;
+      box.appendChild(sec('JSON', 'arbre, lu sans perte'));
+      box.appendChild(el('div', { class: 'tree' }, jsonTree(valeur, null)));
+    } catch { /* pas du JSON : peut-etre du YAML en flux */ }
+  }
+  if (!estJson && doc && (ressembleYaml(doc) || /^[[{]/.test(doc))) {
+    try {
+      const lu = lireYaml(doc);
+      if (lu.documents.some(d => d.type === 'objet' || d.type === 'tableau')) {
+        box.appendChild(sec('YAML', tp('{n} document(s)', { n: lu.documents.length })));
+        for (const a of lu.avertissements) box.appendChild(el('p', { class: 'note', text: te(a) }));
+        lu.documents.forEach((d, k) => {
+          box.appendChild(el('div', { class: 'tree' }, jsonTree(versValeur(d),
+            lu.documents.length > 1 ? tp('document {n}', { n: k + 1 }) : null)));
+        });
+        box.appendChild(el('div', { class: 'actions' }, [
+          button('Copier en JSON', () => copy(yamlVersJson(doc), 'Structure copiee'))
+        ]));
+      }
+    } catch (e) {
+      if (ressembleYaml(doc)) box.appendChild(el('p', { class: 'note warn', text: te(e) }));
+    }
+  }
+  if (/^(?:<\?xml|<[A-Za-z][\w:.-]*[\s/>])/.test(doc)) {
+    try {
+      const { racine, tronque } = lireArbreXml(doc);
+      const elements = racine.enfants.filter(x => x.nom);
+      if (elements.length) {
+        box.appendChild(sec('XML', tp('{n} element(s) a la racine', { n: elements.length })));
+        const arbre = el('div', { class: 'tree' });
+        for (const x of elements) arbre.appendChild(arbreXml(x));
+        box.appendChild(arbre);
+        if (tronque) box.appendChild(el('p', { class: 'note', text: t('Document long : seul le debut est montre.') }));
+      }
+    } catch (e) {
+      box.appendChild(el('p', { class: 'note warn', text: t('XML illisible : ') + te(e) }));
+    }
+  }
   return box;
+}
+
+/** Arbre XML : un element ouvre une branche, ses attributs sont precedes de @. */
+function arbreXml(noeud, profondeur = 0) {
+  if (noeud.texte !== undefined) return el('div', { class: 'row' }, el('span', { class: 'v', text: noeud.texte }));
+  const nom = (noeud.prefixe ? noeud.prefixe + ':' : '') + noeud.nom;
+  const attrs = Object.entries(noeud.attrs);
+  if (!attrs.length && noeud.enfants.length <= 1 && (!noeud.enfants.length || noeud.enfants[0].texte !== undefined)) {
+    return el('div', { class: 'row' }, [
+      el('span', { class: 'k', text: deuxPoints(nom) }),
+      el('span', { class: 'v', text: noeud.enfants.length ? noeud.enfants[0].texte : '' })
+    ]);
+  }
+  const bloc = el('details', { open: profondeur < 2 });
+  bloc.appendChild(el('summary', { text: '<' + nom + '>  ·  ' + noeud.enfants.length + ' ' + t('element(s)') }));
+  for (const [k, v] of attrs) {
+    bloc.appendChild(el('div', { class: 'row' }, [el('span', { class: 'k', text: deuxPoints('@' + k) }), el('span', { class: 'v', text: v })]));
+  }
+  if (profondeur >= 100) bloc.appendChild(el('div', { class: 'row' }, el('span', { class: 't', text: '…' })));
+  else for (const enfant of noeud.enfants) bloc.appendChild(arbreXml(enfant, profondeur + 1));
+  return bloc;
 }
 
 /** Arbre d une valeur PHP : chaque noeud porte son type et sa portee. */

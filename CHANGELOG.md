@@ -6,6 +6,85 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versio
 
 ## [Unreleased]
 
+## [6.3.0] — 2026-11-28
+
+Twelve new tools — forty-six in all, in eight families — and a new family, **Investigate a
+site**: where a link really leads, which certificates exist for a domain, why a CORS request
+fails, which crawlers a site lets in. Then an API explored from its description, an email
+judged from its headers, two HARs compared, a certificate chain verified, a webhook checked, a
+key and its CSR made, types written from JSON and security headers generated — all in the
+browser.
+
+### Added
+
+- **Follow redirects** (*Investigate a site*): a link read without clicking — Microsoft Safe
+  Links, Proofpoint URL Defense v1, v2 and v3, Google (`/url`, Ads, AMP), Facebook, Instagram,
+  LinkedIn, Slack, YouTube, Reddit, Steam, DuckDuckGo, Bing, Yahoo, VK, Barracuda, Cisco Secure
+  Email, Symantec, Trend Micro and Sophos unwrapped wrapper after wrapper, a defanged link
+  refanged; tracking parameters removed (`utm_*`, `fbclid`, `gclid`, `msclkid` and seventy
+  more, the site-specific ones only on their site); an open-redirect parameter flagged; every
+  link of a pasted email listed. Then followed live without your cookies: each hop as the
+  capture saw it, and a `meta refresh` or script redirect in the page. The unwrapped destination
+  is followed, so the protection service records no click.
+- **Issued certificates** (*Investigate a site*): a domain's Certificate Transparency logs from
+  crt.sh or Cert Spotter — valid, expiring, recent, revoked, by authority, and every name seen.
+- **CORS check** (*Investigate a site*): the Fetch standard step by step — is a preflight needed
+  and why (a safelisted header whose value is not, such as `Content-Type: application/json` or
+  a quoted charset), does the response allow it, how long it is cached, which headers the page
+  may read, what to add on the server, and dangerous configurations (a reflected origin, `null`
+  accepted, with cookies). The live probe sends `OPTIONS` with `Origin` and
+  `Access-Control-Request-*`, headers `fetch` cannot set: the capture sets them on that marked
+  request only (`background/capture/entetes-forces.js`).
+- **robots.txt reader** (*Investigate a site*): RFC 9309 applied — groups, product tokens,
+  longest match, `allow` on a tie, `*` and `$`, percent-encoding, the status of the file — the
+  deciding line for any crawler and address, and which of 33 AI crawlers and 12 search engines
+  and link previews get in; a robots.txt that shuts the AI crawlers out.
+- **Explore an API**: OpenAPI 3.0/3.1 and Swagger 2.0, in JSON or YAML, pasted, fetched, or
+  found at a site's usual locations; operations by tag, `$ref` resolved with cycles, example
+  bodies written from the schema, one click to prepare an operation in *Send a request* (secrets
+  as `{{variables}}`) or copy it as cURL, and a check of the description itself.
+- **Email headers**: the route in travel order with each hop's delay and TLS, the originating
+  address, SPF, DKIM, DMARC, ARC and compauth read in `Authentication-Results`, DMARC alignment,
+  Microsoft's anti-spam verdict (SCL, SFV, CAT, BCL) in plain words, and the signs of spoofing.
+- **Compare two HARs**: requests added or gone, statuses changed, slower, heavier, new errors,
+  totals by host, type and protocol; a single HAR gives its summary.
+- **Certificate chain**: PEM certificates in any order put back in chain order, each signature
+  verified with the issuer's key by WebCrypto (RSA, RSA-PSS, ECDSA P-256/P-384/P-521, Ed25519),
+  names, dates, `cA`, `keyCertSign`, `pathLenConstraint`, SAN, the 398-day limit.
+- **Webhook signature**: verify or sign for GitHub, GitLab, Stripe, Slack, Shopify, Standard
+  Webhooks (Svix, Clerk, Resend…), Twilio, Zoom, Paddle, Twitch, Calendly, HubSpot, Square,
+  Typeform, Linear, Dropbox, Sentry, Coinbase, Vercel, Intercom, Bitbucket, WooCommerce, Asana,
+  Mailgun, Discord (Ed25519) and SendGrid (ECDSA), with each service's timestamp tolerance.
+- **Key and CSR**: RSA, ECDSA or Ed25519 keys made in the browser, a PKCS #10 request with its
+  alternative names or a self-signed X.509 v3 certificate written in DER — verified by OpenSSL
+  and Node — and a pasted request read with its signature verified.
+- **Types from JSON**: TypeScript, Zod, Go, Python (Pydantic), Rust (serde), Java, C#, Kotlin,
+  Swift and Dart, or JSON Schema, from one response or several merged samples.
+- **Security headers**: HSTS, CSP, frames, nosniff, Referrer-Policy, Permissions-Policy, COOP,
+  COEP, CORP… written for nginx, Apache, Caddy, IIS, HAProxy, Traefik, Express, Next.js,
+  Netlify and Cloudflare Pages, Vercel, Firebase, PHP and ASP.NET Core, and compared with the
+  headers you paste.
+- **A YAML reader** (`ui/lib/yaml.js`): YAML 1.2 — block and flow collections, every scalar
+  style and escape, folding and chomping, anchors, aliases, `<<` merges, tags, several
+  documents — with lossless numbers and an alias-bomb guard. A new **YAML to JSON**
+  transformation (141 in all), and **Structures** opens a JSON, YAML or XML text as a tree.
+- **PKCE pairs** in *Generate* (RFC 7636); in *DNS resolution*, **the SPF expanded include by
+  include** with its DNS lookups counted against the limit of ten, and **DKIM keys** looked up
+  under 41 common selectors.
+- The toolbox suggests the new tools for what you paste: email headers, a HAR, an OpenAPI
+  description, a robots.txt, a CSR, a certificate chain, a signed webhook, a wrapped or tracked
+  link, YAML, a JSON to type.
+- A 23rd test suite, `tests/outils63.test.mjs` (276 assertions), and `tests/vecteurs-pki.json`,
+  certificates and a request made by OpenSSL 3.5: 5,072 assertions in all, every one passing.
+
+### Changed
+
+- The toolbox has eight families: *Investigate a site* joins *Query the network*, and both send
+  nothing until you click, and only once replay is allowed.
+- A field the toolbox filled from the working text — an address, a domain, a cURL command in
+  *Send a request* — now follows when the working text changes; a field you typed is still never
+  overwritten.
+
 ## [6.2.0] — 2026-11-28
 
 Investigate a site — its TLS, its DNS, its owner, its API — and never wonder which tool to use:
@@ -2292,7 +2371,8 @@ First public release.
 - Documentation screenshots are generated by `tools/captures.mjs`, which renders the real
   console against the real kernel rather than producing mockups.
 
-[Unreleased]: https://github.com/isneoz1/interceptor/compare/v6.2.0...HEAD
+[Unreleased]: https://github.com/isneoz1/interceptor/compare/v6.3.0...HEAD
+[6.3.0]: https://github.com/isneoz1/interceptor/releases/tag/v6.3.0
 [6.2.0]: https://github.com/isneoz1/interceptor/releases/tag/v6.2.0
 [6.1.1]: https://github.com/isneoz1/interceptor/releases/tag/v6.1.1
 [6.1.0]: https://github.com/isneoz1/interceptor/releases/tag/v6.1.0

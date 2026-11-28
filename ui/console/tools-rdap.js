@@ -14,7 +14,7 @@ import { texteLong } from '../lib/texte-long.js';
 import {
   requeteRdap, lireRdap, STATUTS_RDAP, EVENEMENTS_RDAP, ROLES_RDAP, entiteDeRole, liensRdapLies, dateEvenement
 } from '../lib/rdap.js';
-import { envoiPermis, boutonAutoriser } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, rempliDepuisTexte } from './tools-requete.js';
 
 const CLASSES = new Map([['domain', 'domaine'], ['ip network', 'bloc d adresses'], ['autnum', 'systeme autonome'],
   ['entity', 'entite'], ['nameserver', 'serveur de noms']]);
@@ -109,7 +109,10 @@ export function panneauRdap(entree, etat, redessiner) {
   box.appendChild(el('p', { class: 'note warn', text:
     t('La question part du navigateur, sans vos cookies, vers le serveur RDAP que designe l IANA pour ce domaine ou cette adresse, ou vers celui que vous donnez. Elle porte l en-tete X-Swift-Replay et apparait dans le tableau.') }));
 
-  if (etat.rdapRequete == null) etat.rdapRequete = requeteDepuisTexteRdap(entree);
+  if (etat.rdapRequete == null) {
+    etat.rdapRequete = requeteDepuisTexteRdap(entree);
+    rempliDepuisTexte(etat, ['rdapRequete']);
+  }
   const champ = el('input', {
     type: 'text', class: 'field', spellcheck: 'false', value: etat.rdapRequete || '',
     placeholder: t('domaine, adresse IP ou numero AS, par exemple example.com'), dataset: { champ: 'rdap-requete' }

@@ -37,6 +37,7 @@ import { EN_PARITE } from './dict-en-parite.js';
 import { EN_GUIDE } from './dict-en-guide.js';
 import { EN_DIRECT } from './dict-en-direct.js';
 import { EN_ENQUETE } from './dict-en-enquete.js';
+import { EN_OUTILS63 } from './dict-en-outils63.js';
 
 export const EN = {
   /* ------------------------------ Navigation ----------------------------- */
@@ -467,5 +468,6 @@ export const EN = {
   ...EN_PARITE,
   ...EN_GUIDE,
   ...EN_DIRECT,
-  ...EN_ENQUETE
+  ...EN_ENQUETE,
+  ...EN_OUTILS63
 };
