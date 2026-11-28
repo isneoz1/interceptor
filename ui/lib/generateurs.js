@@ -84,6 +84,30 @@ export function base64UrlAleatoire(octets = 32) {
   return base64Aleatoire(octets).split('+').join('-').split('/').join('_').split('=').join('');
 }
 
+/* ---------------------------------- PKCE ---------------------------------- */
+/* RFC 7636 : code_verifier de 43 a 128 caracteres « non reserves »
+   ([A-Za-z0-9-._~]), tires sans biais ; code_challenge = base64url(SHA-256). */
+const NON_RESERVES = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+
+/** Le code_challenge S256 d un code_verifier. */
+export async function challengePkce(verifier) {
+  const empreinte = new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(verifier))));
+  let binaire = '';
+  for (const o of empreinte) binaire += String.fromCharCode(o);
+  return btoa(binaire).split('+').join('-').split('/').join('_').split('=').join('');
+}
+
+/** Une paire PKCE : { verifier, challenge, methode: 'S256' }. */
+export async function pairePkce(longueur = 64) {
+  const n = Math.min(128, Math.max(43, Math.floor(Number(longueur) || 64)));
+  const limite = 256 - (256 % NON_RESERVES.length);
+  let verifier = '';
+  while (verifier.length < n) {
+    for (const o of octetsAleatoires(n)) if (o < limite && verifier.length < n) verifier += NON_RESERVES[o % NON_RESERVES.length];
+  }
+  return { verifier, challenge: await challengePkce(verifier), methode: 'S256' };
+}
+
 const JEUX = {
   minuscules: 'abcdefghijklmnopqrstuvwxyz',
   majuscules: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',

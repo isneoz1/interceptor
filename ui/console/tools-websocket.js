@@ -19,7 +19,7 @@ import { texteLong } from '../lib/texte-long.js';
 import { octetsVersHex, hexVersOctets, texteVersOctets } from '../lib/bytes.js';
 import { decrireFermetureWs } from '../lib/ref-reseau.js';
 import { listeProgressive } from '../lib/liste-progressive.js';
-import { envoiPermis, boutonAutoriser } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, rempliDepuisTexte } from './tools-requete.js';
 
 /* Une session a la fois. `messages` garde tout, dans l ordre d arrivee. */
 const session = {
@@ -117,6 +117,7 @@ export function panneauWebSocket(entree, etat, redessiner) {
   if (etat.wsUrl == null) {
     const brut = String(entree || '').trim();
     etat.wsUrl = /^wss?:\/\/\S+$/i.test(brut) ? brut : '';
+    rempliDepuisTexte(etat, ['wsUrl']);
   }
   const adresse = el('input', {
     type: 'text', class: 'field', spellcheck: 'false', value: etat.wsUrl || '',

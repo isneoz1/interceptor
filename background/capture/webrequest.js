@@ -20,6 +20,7 @@ import { shouldIntercept, hold } from '../rules/intercept.js';
 import { analyze } from '../core/analyzer.js';
 import { resolveHost } from './dnsinfo.js';
 import { drainProxyInfo } from './proxy.js';
+import { forcerEntetes } from './entetes-forces.js';
 
 const FILTER = { urls: ['<all_urls>'] };   // http, https, ws, wss, ftp, file, data
 const SELF = B.runtime.getURL('');
@@ -160,6 +161,19 @@ export function startWebRequest() {
 
   /* ---------- 2. onBeforeSendHeaders : entetes sortantes ---------- */
   wr.onBeforeSendHeaders.addListener(details => {
+    /* Une sonde de SWIFT (CORS) demande des en-tetes que fetch ne sait pas
+       poser — Origin, Access-Control-Request-* : ils le sont ici, et la
+       sonde n est ni modifiee par les regles ni retenue par un point
+       d arret. */
+    const force = forcerEntetes(details);
+    if (force) {
+      if (!ignorable(details)) {
+        const rec = upsert(details, 'onBeforeSendHeaders');
+        rec.requestHeaders = force.requestHeaders;
+        store.mark(rec, 'headers:prepared', details.timeStamp);
+      }
+      return force;
+    }
     if (ignorable(details)) return {};
     const rec = upsert(details, 'onBeforeSendHeaders');
     rec.requestHeaders = details.requestHeaders || rec.requestHeaders;

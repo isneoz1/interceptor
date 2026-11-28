@@ -6,6 +6,8 @@
  * MODELES_ERREURS sert a te() pour les messages qui portent une valeur :
  * {nom} est recopie tel quel, {@nom} est traduit a son tour.
  */
+import { MODELES_OUTILS63 } from './dict-en-outils63.js';
+
 export const EN_ERREURS = {
   /* ------------------------------- Octets ---------------------------------- */
   'nombre impair de chiffres hexadecimaux': 'odd number of hexadecimal digits',
@@ -415,5 +417,7 @@ export const MODELES_ERREURS = {
   'le resolveur a repondu {statut}': 'the resolver answered {statut}',
   'requete RDAP impossible : {@raison}': 'RDAP query failed: {@raison}',
   'pas de reponse en {n} s': 'no response in {n} s',
-  'champ inconnu : {nom}': 'unknown field: {nom}'
+  'champ inconnu : {nom}': 'unknown field: {nom}',
+  /* 6.3 */
+  ...MODELES_OUTILS63
 };

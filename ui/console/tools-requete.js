@@ -31,6 +31,22 @@ const METHODES = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 const CLE_COLLECTION = 'swift-collection';
 
 /** Le rejeu autorise : la meme permission vaut pour toute requete envoyee d ici. */
+/**
+ * Un champ rempli d apres le texte de travail le reste tant qu on n y a pas
+ * touche : quand le texte change, il se remplit du nouveau. Un champ ecrit a
+ * la main n est jamais ecrase. `cles` : les champs remplis ensemble ;
+ * `raz` : celui qui, remis a null, les fait tous se remplir a nouveau.
+ */
+export function rempliDepuisTexte(etat, cles, raz = cles[0]) {
+  (etat.remplis || (etat.remplis = [])).push({ cles, valeurs: cles.map(c => etat[c]), raz });
+}
+
+/** Pour « poser » : les champs restes tels que remplis repartent de zero. */
+export function oublierRemplis(etat) {
+  for (const r of etat.remplis || []) if (r.cles.every((c, k) => etat[c] === r.valeurs[k])) etat[r.raz] = null;
+  etat.remplis = [];
+}
+
 export function envoiPermis() { return !!(state.config && state.config.replayEnabled); }
 
 /** Le bouton qui donne la permission, la ou elle manque. */
@@ -118,6 +134,7 @@ export function panneauRequete(entree, etat, redessiner) {
     etat.reqUrl = lue ? lue.url : '';
     etat.reqEntetes = lue ? lue.entetes : '';
     etat.reqCorps = lue ? lue.corps : '';
+    rempliDepuisTexte(etat, ['reqUrl', 'reqMethode', 'reqEntetes', 'reqCorps']);
   }
 
   const methode = el('select', { dataset: { champ: 'requete-methode' } });

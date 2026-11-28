@@ -20,7 +20,7 @@ import { clock, bytes, ms } from '../lib/format.js';
 import { texteLong } from '../lib/texte-long.js';
 import { listeProgressive } from '../lib/liste-progressive.js';
 import { creerLecteurSse, creerLecteurLignes, formeDuFlux } from '../lib/flux-sse.js';
-import { envoiPermis, boutonAutoriser, requeteDepuisTexte, lignesVersEntetes } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, requeteDepuisTexte, lignesVersEntetes, rempliDepuisTexte } from './tools-requete.js';
 
 const ETATS = { arrete: 'arrete', connexion: 'connexion en cours…', ouvert: 'en reception', termine: 'termine', erreur: 'en echec' };
 const FORMES = [['auto', 'Forme : d apres le type de contenu'], ['sse', 'Server-Sent Events'], ['lignes', 'Lignes JSON (NDJSON)'], ['texte', 'Texte brut']];
@@ -145,6 +145,7 @@ export function panneauSse(entree, etat, redessiner) {
     etat.sseMethode = lue ? lue.methode : 'GET';
     etat.sseEntetes = lue ? lue.entetes : '';
     etat.sseCorps = lue ? lue.corps : '';
+    rempliDepuisTexte(etat, ['sseUrl', 'sseMethode', 'sseEntetes', 'sseCorps']);
   }
   const methode = el('select', { dataset: { champ: 'sse-methode' } });
   for (const m of ['GET', 'POST', 'PUT', 'PATCH']) methode.appendChild(el('option', { value: m, text: m, selected: (etat.sseMethode || 'GET') === m }));

@@ -40,7 +40,21 @@ export const LISTE_PANNEAUX = [
   ['verifier', 'tools-verifier.js', (m, e, s) => m.panneauVerifier(e, s, () => {})],
   ['graphql', 'tools-graphql.js', (m, e, s) => m.panneauGraphql(e, s, () => {})],
   ['sse', 'tools-sse.js', (m, e, s) => m.panneauSse(e, s, () => {})],
-  ['rdap', 'tools-rdap.js', (m, e, s) => m.panneauRdap(e, s, () => {})]
+  ['rdap', 'tools-rdap.js', (m, e, s) => m.panneauRdap(e, s, () => {})],
+  /* 6.3 : enqueter sur un site, explorer une API, comparer des HAR, lire un
+     courriel, la PKI, les webhooks, produire types et en-tetes. */
+  ['redirections', 'tools-enquete.js', (m, e, s) => m.panneauRedirections(e, s, () => {})],
+  ['certificats', 'tools-enquete.js', (m, e, s) => m.panneauCertificats(e, s, () => {})],
+  ['cors', 'tools-enquete.js', (m, e, s) => m.panneauCors(e, s, () => {})],
+  ['robots', 'tools-enquete.js', (m, e, s) => m.panneauRobots(e, s, () => {})],
+  ['api', 'tools-api.js', (m, e, s) => m.panneauApi(e, s, () => {})],
+  ['har', 'tools-har.js', (m, e, s) => m.panneauHar(e, s, () => {})],
+  ['courriel', 'tools-courriel.js', (m, e, s) => m.panneauCourriel(e, s, () => {})],
+  ['chaine', 'tools-pki.js', (m, e, s) => m.panneauChaine(e, s, () => {})],
+  ['csr', 'tools-pki.js', (m, e, s) => m.panneauCsr(e, s, () => {})],
+  ['webhook', 'tools-webhook.js', (m, e, s) => m.panneauWebhook(e, s, () => {})],
+  ['types', 'tools-produire.js', (m, e, s) => m.panneauTypes(e, s, () => {})],
+  ['securite', 'tools-produire.js', (m, e, s) => m.panneauSecurite(e, s, () => {})]
 ];
 
 /** Les panneaux, chacun pret a etre rendu : [nom, (entree, etat) => noeud]. */

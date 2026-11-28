@@ -275,6 +275,32 @@ $required = @(
   'ui/console/tools-rdap.js',
   'ui/console/tools-sse.js',
   'ui/console/tools-graphql.js',
+  # 6.3 : enqueter sur un site, API, HAR, courriel, PKI, webhooks, produire
+  'background/api/enquete-plus.js',
+  'background/capture/entetes-forces.js',
+  'ui/lib/yaml.js',
+  'ui/lib/redirections.js',
+  'ui/lib/certificats-emis.js',
+  'ui/lib/cors-simulation.js',
+  'ui/lib/robots.js',
+  'ui/lib/openapi.js',
+  'ui/lib/har-comparer.js',
+  'ui/lib/courriel.js',
+  'ui/lib/courriel-dns.js',
+  'ui/lib/chaine-certificats.js',
+  'ui/lib/der-ecrire.js',
+  'ui/lib/csr.js',
+  'ui/lib/webhooks.js',
+  'ui/lib/types-json.js',
+  'ui/lib/entetes-securite.js',
+  'ui/lib/dict-en-outils63.js',
+  'ui/console/tools-enquete.js',
+  'ui/console/tools-api.js',
+  'ui/console/tools-har.js',
+  'ui/console/tools-courriel.js',
+  'ui/console/tools-pki.js',
+  'ui/console/tools-webhook.js',
+  'ui/console/tools-produire.js',
   'icons/icon.svg'
 )
 $missing = $required | Where-Object { -not (Test-Path $_) }
@@ -358,7 +384,9 @@ if ($node) {
     @{ titre = 'Interroger le reseau'; fichier = 'tests/reseau.test.mjs';
        echec = 'Une reponse collee, une requete envoyee, une resolution DNS, une session WebSocket ou une vue en direct est fausse' },
     @{ titre = 'Enqueter sur un site'; fichier = 'tests/enquete.test.mjs';
-       echec = 'Un flux, une question DNS, une reponse RDAP, un schema GraphQL, une collection, le bilan d un site ou une suggestion d outil est faux' }
+       echec = 'Un flux, une question DNS, une reponse RDAP, un schema GraphQL, une collection, le bilan d un site ou une suggestion d outil est faux' },
+    @{ titre = 'Les outils de la 6.3'; fichier = 'tests/outils63.test.mjs';
+       echec = 'Une lecture YAML, une redirection, un verdict CORS, un robots.txt, une description d API, un courriel, une chaine de certificats, un CSR, un webhook, des types ou des en-tetes de securite sont faux' }
   )
 
   $totalAssertions = 0

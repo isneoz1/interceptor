@@ -816,7 +816,7 @@ function enregistrement({ id = 0, url = 'https://x.cdn.example.org/', securite =
   await attendre(20);
   const vueOutils = document.getElementById('view-tools');
   const proposes = tous(vueOutils, n => n.nodeName === 'BUTTON' && n.dataset && n.dataset.outil);
-  memeListe('le texte de travail propose ses outils', proposes.map(n => n.dataset.outil), ['verifier', 'dns', 'rdap']);
+  memeListe('le texte de travail propose ses outils', proposes.map(n => n.dataset.outil), ['verifier', 'dns', 'rdap', 'certificats']);
   verifier('…avec la raison', plat(proposes[0]) === 'un site a verifier → Verifier un site', plat(proposes[0]));
   proto.addEventListener = function (type, rappel) { (this._ecouteurs ||= {})[type] = rappel; };
   try { proposes[1]._ecouteurs.click(); await attendre(20); } finally { proto.addEventListener = ecouteurDuHarnais; }

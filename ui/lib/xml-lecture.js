@@ -102,6 +102,39 @@ export function* morceauxXml(texte) {
   }
 }
 
+/**
+ * Un arbre d elements, pour l afficher : { nom, prefixe, attrs, enfants },
+ * un texte etant { texte }. Une balise fermante sans ouvrante est ignoree ;
+ * au-dela de `max` morceaux, la lecture s arrete et le dit.
+ */
+export function lireArbreXml(texte, max = 20000) {
+  const racine = { nom: null, prefixe: null, attrs: {}, enfants: [] };
+  const pile = [racine];
+  let compte = 0;
+  let tronque = false;
+  for (const m of morceauxXml(String(texte))) {
+    if (++compte > max) { tronque = true; break; }
+    const haut = pile[pile.length - 1];
+    if (m.texte !== undefined) {
+      const t = m.brut ? m.texte : desechapper(m.texte).trim();
+      if (t.trim()) haut.enfants.push({ texte: t });
+      continue;
+    }
+    const b = lireBalise(m.balise);
+    if (!b) continue;
+    if (b.fermante) {
+      for (let k = pile.length - 1; k > 0; k--) {
+        if (pile[k].nom === b.nom && pile[k].prefixe === b.prefixe) { pile.length = k; break; }
+      }
+      continue;
+    }
+    const e = { nom: b.nom, prefixe: b.prefixe, attrs: lireAttributs(b.attrs), enfants: [] };
+    haut.enfants.push(e);
+    if (!b.autofermante) pile.push(e);
+  }
+  return { racine, tronque };
+}
+
 const NOM_XML = /^[A-Za-z_][\w.-]*$/;
 
 /* « /saml:Issuer », « ds:Signature Id="x" / » : sens, nom local, attributs. */

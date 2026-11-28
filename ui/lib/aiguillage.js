@@ -1,6 +1,6 @@
 /* Quel outil pour ce texte ? — SWIFT (by D4RK)
  *
- * Trente-quatre outils, c est beaucoup a parcourir quand on ne sait pas ce
+ * Quarante-six outils, c est beaucoup a parcourir quand on ne sait pas ce
  * qu on a colle. Ce module regarde la forme du texte de travail et propose
  * les outils qui sauront le lire, avec la raison : « un jeton JWT », « une
  * commande cURL a envoyer », « un domaine : qui l a enregistre ».
@@ -12,6 +12,11 @@
 import { decoderJwt } from './inspect.js';
 import { estIpv4, estIpv6 } from './net.js';
 import { lireIdentifiant } from './identifiants.js';
+import { ressembleCourriel } from './courriel.js';
+import { ressembleHar } from './har-comparer.js';
+import { ressembleOpenApi } from './openapi.js';
+import { ressembleYaml } from './yaml.js';
+import { deballerLien, nettoyerLien } from './redirections.js';
 
 const REGARDE = 20000;
 const MAX = 4;
@@ -54,6 +59,17 @@ export function suggererOutils(entree) {
     try { decoderJwt(jeton); proposer('jwt', 'un jeton JWT'); } catch { /* trois parties, mais pas un JWT */ }
   }
 
+  /* Documents qui ont un outil a eux. */
+  if (ressembleCourriel(texte)) proposer('courriel', 'les en-tetes d un courriel');
+  if (ressembleHar(texte)) proposer('har', 'un enregistrement HAR');
+  if (ressembleOpenApi(texte)) proposer('api', 'une description d API (OpenAPI)');
+  if (/^\s*user-agent\s*:/im.test(texte) && /^\s*(dis)?allow\s*:/im.test(texte)) proposer('robots', 'un robots.txt');
+  if (/-----BEGIN (NEW )?CERTIFICATE REQUEST-----/.test(texte)) proposer('csr', 'une demande de certificat (CSR)');
+  if ((texte.match(/-----BEGIN CERTIFICATE-----/g) || []).length > 1) proposer('chaine', 'une chaine de certificats');
+  if (/^(x-hub-signature(-256)?|stripe-signature|x-slack-signature|x-shopify-hmac-sha256|webhook-signature|svix-signature|x-twilio-signature|paddle-signature|x-zm-signature|twitch-eventsub-message-signature|x-signature-ed25519|typeform-signature|linear-signature|x-gitlab-token)\s*:/im.test(texte)) {
+    proposer('webhook', 'un webhook signe');
+  }
+
   /* Commandes et messages HTTP. */
   if (/^curl(\.exe)?\s/i.test(texte)) {
     proposer('requete', 'une commande cURL a envoyer');
@@ -70,7 +86,12 @@ export function suggererOutils(entree) {
   /* Adresses. */
   if (unMot && /^wss?:\/\/\S+$/i.test(texte)) proposer('websocket', 'une adresse WebSocket');
   if (unMot && /^https?:\/\/\S+$/i.test(texte)) {
+    const lien = deballerLien(texte);
+    const propre = nettoyerLien(texte);
+    if (lien && (lien.etapes.length || lien.direct)) proposer('redirections', 'un lien enveloppe : ou mene-t-il ?');
+    else if (propre && propre.retires.length) proposer('redirections', 'un lien a nettoyer de son pistage');
     if (/\/graphql(\/|\?|$)/i.test(texte)) proposer('graphql', 'un point d acces GraphQL');
+    if (/\/(openapi|swagger)[\w.-]*\.(json|ya?ml)(\?|$)|\/api-docs(\/|\?|$)/i.test(texte)) proposer('api', 'une description d API a explorer');
     proposer('verifier', 'un site a verifier');
     proposer('url', 'une adresse a decouper');
     proposer('requete', 'une adresse a interroger');
@@ -87,11 +108,13 @@ export function suggererOutils(entree) {
     proposer('verifier', 'un site a verifier');
     proposer('dns', 'un nom a resoudre');
     proposer('rdap', 'un domaine : qui l a enregistre');
+    proposer('certificats', 'ses certificats emis');
   }
 
   /* Cles et certificats. */
   if (/-----BEGIN CERTIFICATE-----/.test(texte)) {
     proposer('binaire', 'un certificat X.509');
+    proposer('chaine', 'un certificat a verifier');
     proposer('cle', 'la cle publique d un certificat');
   }
   if (/-----BEGIN (RSA |EC )?PUBLIC KEY-----/.test(texte) || /^(ssh-(rsa|ed25519|ed448|dss)|ecdsa-sha2-nistp[0-9]+)\s+AAAA/m.test(texte)) {
@@ -110,12 +133,14 @@ export function suggererOutils(entree) {
       }
       if (json && typeof json === 'object' && typeof json.query === 'string') proposer('graphql', 'une requete GraphQL en JSON');
       proposer('analyse', 'du JSON a parcourir');
+      if (json && typeof json === 'object' && !ressembleHar(texte)) proposer('types', 'des types a ecrire d apres ce JSON');
     }
   }
   if (/^(query|mutation|subscription|fragment)\b[^{]*\{/.test(texte) || /^\{\s*[A-Za-z_][A-Za-z0-9_]*\s*[({]/.test(texte)) {
     proposer('graphql', 'une requete GraphQL');
   }
   if (/^<\?xml|^<[A-Za-z][\w:.-]*[\s/>]/.test(texte)) proposer('analyse', 'du XML a parcourir');
+  if (!sortie.some(x => x.outil === 'api' || x.outil === 'courriel' || x.outil === 'robots') && ressembleYaml(texte)) proposer('analyse', 'du YAML a parcourir');
   if (/^(a:[0-9]+:\{|O:[0-9]+:"|s:[0-9]+:"|i:-?[0-9]+;|b:[01];)/.test(texte)) proposer('analyse', 'une valeur PHP serialisee');
 
   /* En-tetes : plusieurs lignes « Nom: valeur ». */
@@ -123,6 +148,7 @@ export function suggererOutils(entree) {
   if (lignes.length >= 2 && lignes.filter(l => /^[A-Za-z0-9-]+:\s?\S/.test(l)).length >= Math.max(2, lignes.length * 0.6)) {
     proposer('entetes', 'des en-tetes a decouper');
     proposer('reponse', 'des en-tetes de reponse a juger');
+    if (/^(content-type|cache-control|strict-transport-security|content-security-policy|server|x-powered-by|set-cookie)\s*:/im.test(texte)) proposer('securite', 'des en-tetes de securite a completer');
   }
   if (/^(Set-)?Cookie:\s/i.test(texte)) proposer('entetes', 'un en-tete de cookie');
 
@@ -161,5 +187,10 @@ export const RAISONS_AIGUILLAGE = [
   'des en-tetes de reponse a juger', 'un en-tete de cookie', 'un identifiant qui porte une date',
   'un horodatage', 'une empreinte probable', 'une image a lire', 'une image en base64',
   'du base64 a decoder', 'du texte encode pour URL', 'des octets en hexadecimal',
-  'du code JavaScript a rendre lisible'
+  'du code JavaScript a rendre lisible',
+  /* 6.3 */
+  'les en-tetes d un courriel', 'un enregistrement HAR', 'une description d API (OpenAPI)', 'un robots.txt',
+  'une demande de certificat (CSR)', 'une chaine de certificats', 'un webhook signe', 'un lien enveloppe : ou mene-t-il ?',
+  'un lien a nettoyer de son pistage', 'une description d API a explorer', 'ses certificats emis', 'un certificat a verifier',
+  'des types a ecrire d apres ce JSON', 'du YAML a parcourir', 'des en-tetes de securite a completer'
 ];

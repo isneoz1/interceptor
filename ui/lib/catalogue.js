@@ -61,6 +61,7 @@ import { dnsVersTexte } from './dns-message.js';
 import { webauthnVersTexte } from './webauthn.js';
 import { jsonVersSchema } from './schema-json.js';
 import { neutraliser, retablir } from './defang.js';
+import { yamlVersJson } from './yaml.js';
 
 /* Raccourcis d ecriture : e = encodage, d = decodage, a = asynchrone. */
 const e = (cle, groupe, libelle, fn) => ({ cle, groupe, libelle, fn, decode: false, asynchrone: false });
@@ -144,6 +145,9 @@ export const TRANSFORMATIONS = [
   e('json-lignes', 'JSON', 'JSON vers JSON Lines', jsonVersLignes),
   d('lignes-json', 'JSON', 'JSON Lines vers JSON', lignesVersJson),
   d('json-yaml', 'JSON', 'JSON vers YAML', jsonVersYaml),
+  /* Tout texte est un document YAML (un scalaire) : « Tout essayer » ne le
+     tente donc pas. */
+  o('yaml-json', 'JSON', 'YAML vers JSON', v => yamlVersJson(v)),
   e('json-csv', 'JSON', 'JSON vers CSV', jsonVersCsv),
   /* Un document, ou plusieurs exemples en JSON Lines : le schema qui les
      accepte tous, sans exemples ni valeurs recopiees. */

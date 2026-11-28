@@ -13,7 +13,7 @@ import { t, tp, te, deuxPoints } from '../lib/i18n.js';
 import { cmd, toast, copy } from '../app.js';
 import { clock } from '../lib/format.js';
 import { bilanSite, hoteAVerifier } from '../lib/verification-site.js';
-import { envoiPermis, boutonAutoriser } from './tools-requete.js';
+import { envoiPermis, boutonAutoriser, rempliDepuisTexte } from './tools-requete.js';
 
 const SYMBOLE = { present: '✓', absent: '—', partiel: '◐', inoperant: '✗', info: '·' };
 
@@ -43,7 +43,10 @@ export function panneauVerifier(entree, etat, redessiner) {
   box.appendChild(el('p', { class: 'note warn', text:
     t('Trois requetes partent du navigateur, sans vos cookies : la page d accueil en https, la meme en http, et /.well-known/security.txt. Elles portent l en-tete X-Swift-Replay et apparaissent dans le tableau, comme une visite ordinaire.') }));
 
-  if (etat.verifHote == null) etat.verifHote = hoteDepuisTexte(entree);
+  if (etat.verifHote == null) {
+    etat.verifHote = hoteDepuisTexte(entree);
+    rempliDepuisTexte(etat, ['verifHote']);
+  }
   const champ = el('input', {
     type: 'text', class: 'field', spellcheck: 'false', value: etat.verifHote || '',
     placeholder: t('nom de domaine ou adresse, par exemple example.com'), dataset: { champ: 'verif-hote' }

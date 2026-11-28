@@ -730,7 +730,7 @@ const { FAMILLES } = await import('../ui/console/tools.js');
 const sourceBuild = fs.readFileSync(path.join(racine, 'build.ps1'), 'utf8');
 const debutRequis = sourceBuild.indexOf('$required = @(');
 const fichiersRequis = (sourceBuild.slice(debutRequis, sourceBuild.indexOf('\n)', debutRequis)).match(/^  '/gm) || []).length;
-const suitesDuBuild = (sourceBuild.match(/fichier = 'tests\/[a-z-]+\.test\.mjs'/g) || []).length;
+const suitesDuBuild = (sourceBuild.match(/fichier = 'tests\/[a-z0-9-]+\.test\.mjs'/g) || []).length;
 const nombreDeVues = (blocVues.match(/^  [a-z]+:\s*\{/gm) || []).length;
 
 const ANNONCES = [
@@ -843,7 +843,7 @@ for (const [quoi, motif, reel] of ANNONCES) {
    l aide et le tutoriel, dans les deux langues : « vingt et un onglets » est
    reste ecrit alors qu il y en avait vingt-quatre. */
 {
-  const DIZAINE = { fr: ['vingt', 'trente'], en: ['twenty', 'thirty'] };
+  const DIZAINE = { fr: ['vingt', 'trente', 'quarante'], en: ['twenty', 'thirty', 'forty'] };
   const UNITES = {
     fr: ['', ' et un', '-deux', '-trois', '-quatre', '-cinq', '-six', '-sept', '-huit', '-neuf'],
     en: ['', '-one', '-two', '-three', '-four', '-five', '-six', '-seven', '-eight', '-nine']
@@ -874,7 +874,7 @@ for (const [quoi, motif, reel] of ANNONCES) {
     en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
       'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen']
   };
-  const DIZAINES = { fr: ['vingt', 'trente'], en: ['twenty', 'thirty'] };
+  const DIZAINES = { fr: ['vingt', 'trente', 'quarante'], en: ['twenty', 'thirty', 'forty'] };
   const enLettres = (n, langue) => {
     if (n < 20) return MOTS[langue][n];
     const unite = n % 10;

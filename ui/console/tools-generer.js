@@ -10,7 +10,7 @@ import { copy, toast } from '../app.js';
 import {
   uuidV4, uuidV7, ulid, nanoid, hexAleatoire, base64Aleatoire, base64UrlAleatoire,
   motDePasse, forceMotDePasse, macAleatoire, ipv4PriveeAleatoire, portAleatoire,
-  VALEURS_LIMITES
+  VALEURS_LIMITES, pairePkce
 } from '../lib/generateurs.js';
 
 const JEUX = [
@@ -88,6 +88,23 @@ export function panneauGenerateurs(poser, etat, redessiner) {
     suite.appendChild(button('Copier', () => copy(etat.dernierMdp, 'Mot de passe copie')));
     suite.appendChild(button('Poser comme texte de travail', () => poser(etat.dernierMdp)));
     box.appendChild(suite);
+  }
+
+  /* --------------------------------- PKCE --------------------------------- */
+  box.appendChild(sec('PKCE (OAuth 2.0)', 'code_verifier et code_challenge S256, RFC 7636'));
+  box.appendChild(el('div', { class: 'actions' }, [button('Tirer une paire PKCE', async () => {
+    etat.pkce = await pairePkce(64);
+    redessiner();
+  })]));
+  if (etat.pkce) {
+    add(box, kv('code_verifier', etat.pkce.verifier, { copy: true, hl: true }));
+    add(box, kv('code_challenge', etat.pkce.challenge, { copy: true }));
+    add(box, kv('code_challenge_method', etat.pkce.methode));
+    box.appendChild(el('p', { class: 'note', text: t('Le challenge part dans la demande d autorisation ; le verifier, garde secret, part avec l echange du code contre le jeton.') }));
+    box.appendChild(el('div', { class: 'actions' }, [
+      button('Poser le verifier', () => poser(etat.pkce.verifier)),
+      button('Copier les parametres', () => copy('code_challenge=' + etat.pkce.challenge + '&code_challenge_method=S256', 'Parametres copies'))
+    ]));
   }
 
   /* -------------------------------- Reseau -------------------------------- */
