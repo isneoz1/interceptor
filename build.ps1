@@ -301,6 +301,20 @@ $required = @(
   'ui/console/tools-pki.js',
   'ui/console/tools-webhook.js',
   'ui/console/tools-produire.js',
+  # 6.4 : bilan complet, confidentialite, performance, OAuth, cookies, surveillance, tests d API, exports en tests
+  'background/api/analyses.js',
+  'background/core/surveillance.js',
+  'background/export/codegen-tests.js',
+  'ui/lib/tests-api.js',
+  'ui/lib/oauth-flux.js',
+  'ui/lib/analyse-site.js',
+  'ui/lib/bilan-complet.js',
+  'ui/lib/dict-en-outils64.js',
+  'ui/console/tools-bilan.js',
+  'ui/console/tools-site.js',
+  'ui/console/tools-oauth.js',
+  'ui/console/tools-cookies.js',
+  'ui/console/tools-surveillance.js',
   'icons/icon.svg'
 )
 $missing = $required | Where-Object { -not (Test-Path $_) }
@@ -386,7 +400,9 @@ if ($node) {
     @{ titre = 'Enqueter sur un site'; fichier = 'tests/enquete.test.mjs';
        echec = 'Un flux, une question DNS, une reponse RDAP, un schema GraphQL, une collection, le bilan d un site ou une suggestion d outil est faux' },
     @{ titre = 'Les outils de la 6.3'; fichier = 'tests/outils63.test.mjs';
-       echec = 'Une lecture YAML, une redirection, un verdict CORS, un robots.txt, une description d API, un courriel, une chaine de certificats, un CSR, un webhook, des types ou des en-tetes de securite sont faux' }
+       echec = 'Une lecture YAML, une redirection, un verdict CORS, un robots.txt, une description d API, un courriel, une chaine de certificats, un CSR, un webhook, des types ou des en-tetes de securite sont faux' },
+    @{ titre = 'Les outils de la 6.4'; fichier = 'tests/outils64.test.mjs';
+       echec = 'Un test d API, une connexion OAuth, la confidentialite ou la performance d un site, un cookie, le bilan complet, une simulation, un export en tests ou la surveillance sont faux' }
   )
 
   $totalAssertions = 0

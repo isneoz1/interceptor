@@ -192,7 +192,25 @@ export function lireDescription(source) {
       }
       const reponses = Object.entries(op.responses || {}).map(([code, r]) => {
         const rr = resoudre(racine, r, manquantes);
-        return { code, description: texte(rr && rr.description), types: Object.keys((rr && rr.content) || {}).concat(swagger ? (op.produces || racine.produces || []) : []) };
+        const contenu = (rr && rr.content) || {};
+        const types = Object.keys(contenu).concat(swagger ? (op.produces || racine.produces || []) : []);
+        /* Un exemple de reponse : celui de la description, sinon ecrit d apres le schema. */
+        let exemple;
+        let typeExemple = null;
+        if (!swagger) {
+          typeExemple = Object.keys(contenu).find(x => /json/i.test(x)) || Object.keys(contenu)[0] || null;
+          const media = typeExemple ? contenu[typeExemple] || {} : {};
+          if (media.example !== undefined) exemple = media.example;
+          else if (media.examples && typeof media.examples === 'object') {
+            const e = resoudre(racine, Object.values(media.examples)[0], manquantes);
+            if (e && e.value !== undefined) exemple = e.value;
+          }
+          if (exemple === undefined && media.schema) exemple = exempleDeSchema(racine, media.schema);
+        } else if (rr && rr.schema) {
+          typeExemple = (op.produces || racine.produces || ['application/json'])[0];
+          exemple = rr.examples && rr.examples[typeExemple] !== undefined ? rr.examples[typeExemple] : exempleDeSchema(racine, rr.schema);
+        }
+        return { code, description: texte(rr && rr.description), types, exemple, typeExemple };
       });
       const securite = Array.isArray(op.security) ? op.security : securiteGlobale;
       operations.push({
@@ -331,4 +349,31 @@ export function ressembleOpenApi(texte) {
   const t = String(texte == null ? '' : texte);
   const debut = t.length > 4096 ? t.substring(0, 4096) : t;
   return /^\s*\{[\s\S]*"(openapi|swagger)"\s*:\s*"?[23]/.test(debut) || /^\s*(openapi|swagger)\s*:\s*["']?[23]/m.test(debut);
+}
+
+/* ------------------------------ Simulations -------------------------------- */
+const echapperRegex = x => String(x).replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+
+/**
+ * Une regle de simulation (« mock », vue Regles) par operation : la reponse
+ * de succes de la description, son exemple pour corps. Creees desactivees :
+ * on les active une a une, ou toutes, dans la vue Regles. Le statut reste
+ * celui du serveur ; seul le corps est remplace.
+ */
+export function reglesDeSimulation(desc, { serveur } = {}) {
+  const base = String(serveur || desc.serveurs[0] || '').replace(/\/$/, '');
+  const prefixe = /^https?:\/\//i.test(base) ? echapperRegex(base) : '^https?://[^/]+' + echapperRegex(base.replace(/^\/$/, ''));
+  const hasard = Math.random().toString(36).substring(2, 7);
+  return desc.operations.map((op, k) => {
+    const chemin = op.chemin.split(/(\{[^}]+\})/).map(p => (/^\{[^}]+\}$/.test(p) ? '[^/?#]+' : echapperRegex(p))).join('');
+    const succes = op.reponses.find(r => /^2/.test(r.code)) || op.reponses.find(r => r.code === 'default') || null;
+    const exemple = succes ? succes.exemple : undefined;
+    const type = (succes && (succes.typeExemple || succes.types[0])) || 'application/json';
+    const corps = exemple === undefined || exemple === null ? '' : typeof exemple === 'string' ? exemple : ecrireValeurJson(exemple, '  ');
+    return {
+      id: 'openapi-' + hasard + '-' + k, enabled: false, name: 'OpenAPI — ' + op.methode + ' ' + op.chemin,
+      match: { urlRegex: (prefixe.startsWith('^') ? '' : '^') + prefixe + chemin + '(?:[?#].*)?$', method: op.methode },
+      action: 'mock', mock: { contentType: /json/i.test(type) ? type + (/charset/i.test(type) ? '' : '; charset=utf-8') : type, body: corps }
+    };
+  });
 }

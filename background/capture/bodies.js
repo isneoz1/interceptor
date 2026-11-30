@@ -1,6 +1,6 @@
 /* Decodage des corps de requete fournis par webRequest — SWIFT (by D4RK) */
 import { config } from '../core/config.js';
-import { bytesToBase64, decodeBytes, looksBinary, truncateText } from '../lib/util.js';
+import { bytesToBase64, decodeBytes, looksBinary, truncateText, texteFormulaire } from '../lib/util.js';
 
 function cap(limit) { return (!limit || limit <= 0) ? Infinity : limit; }
 
@@ -26,15 +26,15 @@ export function decodeRequestBody(requestBody, contentType) {
 
   if (requestBody.formData) {
     const formData = {};
-    let size = 0;
     for (const [k, v] of Object.entries(requestBody.formData)) {
       formData[k] = Array.isArray(v) ? v : [String(v)];
-      size += k.length;
-      for (const item of formData[k]) size += String(item).length;
     }
-    const text = Object.entries(formData)
-      .map(([k, vals]) => vals.map(v => k + '=' + v).join('\n'))
-      .join('\n');
+    /* Le texte est le corps tel qu il est parti : urlencode tant que le type
+       est inconnu (les en-tetes arrivent apres), reecrit en multipart par
+       onBeforeSendHeaders s il le faut. Rejouer ou exporter le formulaire
+       renvoie ainsi exactement ce que le serveur a recu. */
+    const text = texteFormulaire(formData, contentType);
+    const size = encodeur.encode(text).length;
     return { kind: 'formData', formData, text, size, truncated: false, contentType: contentType || '' };
   }
 

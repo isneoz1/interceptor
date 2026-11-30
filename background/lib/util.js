@@ -30,6 +30,42 @@ export function parseContentType(value) {
   return { mime: rawMime.trim().toLowerCase(), charset };
 }
 
+/**
+ * Le corps d un formulaire tel qu il part sur le reseau. Firefox n en donne que
+ * les champs (formData) : urlencode par defaut, multipart avec la frontiere de
+ * l en-tete Content-Type quand on la connait (un fichier n y est plus que son
+ * nom : Firefox n en livre pas le contenu).
+ */
+export function texteFormulaire(formData, contentType) {
+  const paires = [];
+  for (const [k, vs] of Object.entries(formData || {})) for (const v of [].concat(vs)) paires.push([k, String(v)]);
+  const ct = String(contentType || '');
+  const m = /multipart\/form-data/i.test(ct) ? /boundary=(?:"([^"]+)"|([^;\s]+))/i.exec(ct) : null;
+  if (m) {
+    const frontiere = m[1] || m[2];
+    const nom = s => s.replace(/"/g, '%22').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+    return paires.map(([k, v]) => '--' + frontiere + '\r\nContent-Disposition: form-data; name="' + nom(k) + '"\r\n\r\n' + v + '\r\n').join('')
+      + '--' + frontiere + '--\r\n';
+  }
+  return new URLSearchParams(paires).toString();
+}
+
+/* Avant la 6.4, un formulaire capture etait garde une ligne par champ, valeurs decodees. */
+const lignesFormulaire = formData => Object.entries(formData).map(([k, vs]) => [].concat(vs).map(v => k + '=' + v).join('\n')).join('\n');
+
+/**
+ * Le corps d une requete capturee, pret a etre renvoye : le texte garde, ou
+ * le formulaire reconstruit quand seul son ancien resume ligne a ligne existe.
+ */
+export function texteDuCorps(corps, entetes) {
+  if (!corps) return null;
+  const texte = typeof corps.text === 'string' ? corps.text : '';
+  if (corps.formData && typeof corps.formData === 'object' && (!texte || texte === lignesFormulaire(corps.formData))) {
+    return texteFormulaire(corps.formData, headerGet(entetes, 'content-type') || corps.contentType || '') || null;
+  }
+  return texte || null;
+}
+
 const TEXTUAL = /^(text\/|image\/svg|application\/(json|.*\+json|javascript|x-javascript|ecmascript|xml|.*\+xml|xhtml|x-www-form-urlencoded|graphql|x-ndjson|ndjson|csv|yaml|x-yaml|toml|x-sh|sql))/i;
 
 export function isTextualMime(mime) {

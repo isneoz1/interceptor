@@ -54,7 +54,14 @@ export const LISTE_PANNEAUX = [
   ['csr', 'tools-pki.js', (m, e, s) => m.panneauCsr(e, s, () => {})],
   ['webhook', 'tools-webhook.js', (m, e, s) => m.panneauWebhook(e, s, () => {})],
   ['types', 'tools-produire.js', (m, e, s) => m.panneauTypes(e, s, () => {})],
-  ['securite', 'tools-produire.js', (m, e, s) => m.panneauSecurite(e, s, () => {})]
+  ['securite', 'tools-produire.js', (m, e, s) => m.panneauSecurite(e, s, () => {})],
+  /* 6.4 : bilan complet, confidentialite, performance, OAuth, cookies, surveillance. */
+  ['bilan', 'tools-bilan.js', (m, e, s) => m.panneauBilan(e, s, () => {})],
+  ['confidentialite', 'tools-site.js', (m, e, s) => m.panneauConfidentialite(e, s, () => {})],
+  ['performance', 'tools-site.js', (m, e, s) => m.panneauPerformance(e, s, () => {})],
+  ['oauth', 'tools-oauth.js', (m, e, s) => m.panneauOauth(e, s, () => {})],
+  ['cookies', 'tools-cookies.js', (m, e, s) => m.panneauCookies(e, s, () => {})],
+  ['surveillance', 'tools-surveillance.js', (m, e, s) => m.panneauSurveillance(e, s, () => {})]
 ];
 
 /** Les panneaux, chacun pret a etre rendu : [nom, (entree, etat) => noeud]. */

@@ -56,10 +56,15 @@ import { panneauCourriel } from './tools-courriel.js';
 import { panneauChaine, panneauCsr } from './tools-pki.js';
 import { panneauWebhook } from './tools-webhook.js';
 import { panneauTypes, panneauSecurite } from './tools-produire.js';
+import { panneauBilan } from './tools-bilan.js';
+import { panneauConfidentialite, panneauPerformance } from './tools-site.js';
+import { panneauOauth } from './tools-oauth.js';
+import { panneauCookies } from './tools-cookies.js';
+import { panneauSurveillance } from './tools-surveillance.js';
 import { suggererOutils } from '../lib/aiguillage.js';
 
 /* Les outils, ranges par intention plutot qu en une seule rangee de
-   quarante-six boutons. On cherche « ce que je veux faire », pas le nom de l outil : les
+   cinquante-deux boutons. On cherche « ce que je veux faire », pas le nom de l outil : les
    familles portent donc des verbes, et chacune tient sur une ligne. */
 /* Exporte pour la palette de commandes, qui construit son registre a partir
    de cette table plutot que d en recopier une. */
@@ -86,6 +91,8 @@ export const FAMILLES = [
     ['entetes', 'Entetes'],
     ['reponse', 'Lire une reponse'],
     ['api', 'Explorer une API'],
+    ['oauth', 'Connexions OAuth'],
+    ['cookies', 'Cookies du navigateur'],
     ['reference', 'Reference']
   ]],
   /* Les seuls outils qui emettent : regroupes en deux familles, pour qu on
@@ -96,14 +103,18 @@ export const FAMILLES = [
     ['sse', 'Flux HTTP (SSE)'],
     ['websocket', 'Client WebSocket'],
     ['dns', 'Resolution DNS'],
-    ['rdap', 'Whois (RDAP)']
+    ['rdap', 'Whois (RDAP)'],
+    ['surveillance', 'Surveillance']
   ]],
   ['Enqueter sur un site', [
+    ['bilan', 'Bilan complet'],
     ['verifier', 'Verifier un site'],
     ['redirections', 'Suivre les redirections'],
     ['certificats', 'Certificats emis'],
     ['cors', 'Tester le CORS'],
-    ['robots', 'Lire un robots.txt']
+    ['robots', 'Lire un robots.txt'],
+    ['confidentialite', 'Confidentialite d un site'],
+    ['performance', 'Performance d une page']
   ]],
   ['Lire et mesurer', [
     ['analyse', 'Structures'],
@@ -189,7 +200,14 @@ const etat = {
   csrType: 'p256', csrSujet: null, csrNoms: '', csrJours: 365, csrAutorite: false, csrCleExistante: '', csrEnCours: false,
   csrResultat: null, csrLueSource: null, csrLue: null,
   whFournisseur: null, whDetecte: null, whSecret: '', whUrl: '', whResultat: null, whSignes: null,
-  typesLangage: 'typescript', typesNom: 'Root', secOptions: null, secCible: 'nginx'
+  typesLangage: 'typescript', typesNom: 'Root', secOptions: null, secCible: 'nginx',
+  /* 6.4 : bilan complet, confidentialite, performance, OAuth, cookies,
+     surveillance, tests d API. */
+  bilanHote: null, bilanEnCours: false, bilanFaits: [], bilan: null, bilanChangements: null, bilanPrecedent: null,
+  confSite: '', confDetails: null, perfSite: '', perfDetails: null, oauthEnCours: false, oauthResultat: null, oauthSource: null,
+  cookiesDomaine: null, cookiesEnCours: false, cookiesErreur: null, cookiesListe: null, cookiesReveles: null,
+  survElements: null, survPause: false, survNotifications: false, survSorte: 'site', survCible: null, survIntervalle: 60,
+  reqTests: '', reqVerdict: null, reqCampagne: false, reqExecution: null
 };
 
 /** Ouvre la reference sur une question deja posee : la famille et le mot
@@ -247,6 +265,9 @@ export function poser(texte, { bascule = true, vers = null, famille = null, tran
   if (!etat.robotsHote) etat.robotsHote = null;
   etat.whResultat = null;
   etat.whSignes = null;
+  if (!etat.survCible) etat.survCible = null;
+  if (!etat.bilanHote) etat.bilanHote = null;
+  if (!etat.cookiesDomaine) etat.cookiesDomaine = null;
   etat.questionRef = undefined;
   sortie = null;
   if (vers && ONGLETS.some(([id]) => id === vers)) onglet = vers;
@@ -381,6 +402,12 @@ function dessiner() {
   else if (onglet === 'webhook') box.appendChild(panneauWebhook(entree, etat, redessiner));
   else if (onglet === 'types') box.appendChild(panneauTypes(entree, etat, redessiner));
   else if (onglet === 'securite') box.appendChild(panneauSecurite(entree, etat, redessiner));
+  else if (onglet === 'bilan') box.appendChild(panneauBilan(entree, etat, redessiner));
+  else if (onglet === 'confidentialite') box.appendChild(panneauConfidentialite(entree, etat, redessiner));
+  else if (onglet === 'performance') box.appendChild(panneauPerformance(entree, etat, redessiner));
+  else if (onglet === 'oauth') box.appendChild(panneauOauth(entree, etat, redessiner));
+  else if (onglet === 'cookies') box.appendChild(panneauCookies(entree, etat, redessiner));
+  else if (onglet === 'surveillance') box.appendChild(panneauSurveillance(entree, etat, redessiner));
   else if (onglet === 'generer') box.appendChild(panneauGenerateurs(reprendre, etat, redessiner));
   else if (onglet === 'importer') box.appendChild(panneauImport(entree, etat, redessiner));
 }

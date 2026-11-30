@@ -24,6 +24,7 @@ import { ms, bytes, clock, pretty } from '../lib/format.js';
 import { texteLong } from '../lib/texte-long.js';
 import { decrireStatut } from '../lib/ref-http.js';
 import { lireVariables, remplacerVariables, ecrireCollection, lireCollection } from '../lib/collection-requetes.js';
+import { lireTests, evaluerTests, fusionnerVariables, rapportJunit, rapportMarkdown } from '../lib/tests-api.js';
 import { analyserCurl } from '../../background/ingest/curl.js';
 import { brutVersCurl } from './tools-import.js';
 
@@ -159,17 +160,24 @@ export function panneauRequete(entree, etat, redessiner) {
     placeholder: t('variables, une par ligne : base = https://api.example.com — puis {{base}} dans la requete')
   });
   variables.value = etat.reqVariables || '';
+  const tests = el('textarea', {
+    class: 'field', spellcheck: 'false', rows: '3', dataset: { champ: 'requete-tests' },
+    placeholder: t('tests, un par ligne : status == 200 · json $.id exists · time < 800 · set jeton = json $.access_token')
+  });
+  tests.value = etat.reqTests || '';
   const retenir = () => {
     etat.reqMethode = methode.value;
     etat.reqUrl = url.value;
     etat.reqEntetes = entetes.value;
     etat.reqCorps = corps.value;
+    etat.reqTests = tests.value;
     if (etat.reqVariables !== variables.value) { etat.reqVariables = variables.value; garderCollection(etat); }
   };
-  for (const champ of [methode, url, entetes, corps, variables]) champ.addEventListener('change', retenir);
+  for (const champ of [methode, url, entetes, corps, variables, tests]) champ.addEventListener('change', retenir);
   box.appendChild(el('div', { class: 'actions' }, [methode, url]));
   box.appendChild(entetes);
   box.appendChild(corps);
+  box.appendChild(tests);
 
   const actions = el('div', { class: 'actions' });
   if (permis) {
@@ -202,6 +210,11 @@ export function panneauRequete(entree, etat, redessiner) {
       else {
         etat.reqErreur = null;
         etat.reqResultats = [res.result, ...(etat.reqResultats || [])];
+        etat.reqVerdict = null;
+        if (String(etat.reqTests || '').trim()) {
+          etat.reqVerdict = evaluerTests(lireTests(etat.reqTests), reponseDuRejeu(res.result));
+          if (Object.keys(etat.reqVerdict.variables).length) { etat.reqVariables = fusionnerVariables(etat.reqVariables, etat.reqVerdict.variables); garderCollection(etat); }
+        }
         toast(tp('Requete envoyee — statut {statut}', { statut: res.result.status }));
       }
       redessiner();
@@ -222,6 +235,7 @@ export function panneauRequete(entree, etat, redessiner) {
   box.appendChild(actions);
 
   if (etat.reqErreur) box.appendChild(el('p', { class: 'note warn', text: t('Echec : ') + te(etat.reqErreur) }));
+  if (etat.reqVerdict) box.appendChild(verdictTests(etat.reqVerdict.resultats, etat.reqVerdict.variables));
   const resultats = etat.reqResultats || [];
   if (resultats.length) box.appendChild(reponseRecue(resultats[0]));
   if (resultats.length > 1) {
@@ -256,7 +270,7 @@ export function panneauRequete(entree, etat, redessiner) {
     etat.reqNom = nom.value;
     const leNom = String(etat.reqNom || '').trim();
     if (!leNom) return toast('Donnez un nom a la requete', false);
-    const nouvelle = { nom: leNom, methode: etat.reqMethode || 'GET', url: etat.reqUrl || '', entetes: etat.reqEntetes || '', corps: etat.reqCorps || '' };
+    const nouvelle = { nom: leNom, methode: etat.reqMethode || 'GET', url: etat.reqUrl || '', entetes: etat.reqEntetes || '', corps: etat.reqCorps || '', tests: etat.reqTests || '' };
     const i = collection.findIndex(r => r.nom === leNom);
     if (i >= 0) collection[i] = nouvelle; else collection.push(nouvelle);
     etat.reqCollection = collection;
@@ -268,6 +282,8 @@ export function panneauRequete(entree, etat, redessiner) {
     const ligne = el('div', { class: 'kv' }, [el('span', { text: r.nom }), el('b', { text: r.methode + ' ' + r.url })]);
     const charger = button('Charger', () => {
       etat.reqMethode = r.methode; etat.reqUrl = r.url; etat.reqEntetes = r.entetes; etat.reqCorps = r.corps; etat.reqNom = r.nom;
+      etat.reqTests = r.tests || '';
+      etat.reqVerdict = null;
       redessiner();
     });
     const retirer = button('Supprimer', () => {
@@ -281,6 +297,19 @@ export function panneauRequete(entree, etat, redessiner) {
     box.appendChild(el('p', { class: 'note', text:
       t('Aucune requete enregistree. Donnez un nom a la requete du formulaire et enregistrez-la : elle restera dans ce navigateur.') }));
   }
+  if (collection.length && permis) {
+    box.appendChild(el('div', { class: 'actions' }, [button(etat.reqCampagne ? 'Execution…' : 'Lancer la collection', async () => {
+      if (etat.reqCampagne) return;
+      retenir();
+      etat.reqCampagne = true;
+      redessiner();
+      etat.reqExecution = await executerCollection(collection, etat);
+      etat.reqCampagne = false;
+      garderCollection(etat);
+      redessiner();
+    }, { class: 'accent' })]));
+  }
+  if (etat.reqExecution) box.appendChild(rapportExecution(etat.reqExecution));
   box.appendChild(el('div', { class: 'actions' }, [
     button('Exporter la collection', () => copy(ecrireCollection(collection, etat.reqVariables), 'Collection copiee')),
     button('Importer depuis le texte de travail', () => {
@@ -295,6 +324,69 @@ export function panneauRequete(entree, etat, redessiner) {
       toast(tp('{n} requete(s) importee(s)', { n: lue.requetes.length }));
       redessiner();
     })
+  ]));
+  return box;
+}
+
+/* Ce que les tests lisent d une reponse du rejeu. */
+const reponseDuRejeu = r => ({ statut: r.status, entetes: r.headers || [], corps: r.body || '', duree: r.duration });
+
+function verdictTests(resultats, variables = {}) {
+  const box = el('div', { class: 'find ' + (resultats.every(x => x.ok) ? 'info' : 'warn') });
+  const ok = resultats.filter(x => x.ok).length;
+  box.appendChild(el('h4', { text: tp('Tests : {ok} sur {n} reussis', { ok, n: resultats.length }) }));
+  for (const x of resultats) {
+    box.appendChild(el('div', { class: 'kv' + (x.ok ? '' : ' hl') }, [el('span', { text: x.ok ? '✓' : '✗' }),
+      el('b', { text: x.texte + (x.ok ? '' : '  —  ' + (x.erreur ? te(x.erreur) : tp('obtenu : {v}', { v: x.obtenu == null ? '—' : x.obtenu }))) })]));
+  }
+  for (const [nom, valeur] of Object.entries(variables)) add(box, kv(tp('variable {nom}', { nom }), valeur, { copy: true }));
+  return box;
+}
+
+/** Chaque requete de la collection, dans l ordre : variables remplacees, tests evalues, variables gardees. */
+export async function executerCollection(collection, etat) {
+  const debut = Date.now();
+  const execution = { requetes: [], duree: 0, reussis: 0, echoues: 0 };
+  for (const r of collection) {
+    const vars = lireVariables(etat.reqVariables);
+    const manquantes = new Set();
+    const remplir = texte => { const x = remplacerVariables(texte, vars); for (const n of x.manquantes) manquantes.add(n); return x.texte; };
+    const cible = remplir(String(r.url || '').trim());
+    const ligne = { nom: r.nom, methode: r.methode, url: cible, statut: null, duree: 0, erreur: null, resultats: [] };
+    const enTetes = remplir(r.entetes);
+    const leCorps = remplir(r.corps);
+    if (manquantes.size) ligne.erreur = tp('Variables sans valeur : {noms}', { noms: [...manquantes].join(', ') });
+    else if (!/^https?:\/\//i.test(cible)) ligne.erreur = t('Adresse http ou https attendue');
+    else {
+      const res = await cmd('replay', { id: null, overrides: { method: r.methode, url: cible, headers: lignesVersEntetes(enTetes), body: leCorps ? leCorps : null } });
+      if (res.error) ligne.erreur = te(res.error);
+      else {
+        ligne.statut = res.result.status;
+        ligne.duree = res.result.duration;
+        const v = evaluerTests(lireTests(r.tests || ''), reponseDuRejeu(res.result));
+        ligne.resultats = v.resultats;
+        if (Object.keys(v.variables).length) etat.reqVariables = fusionnerVariables(etat.reqVariables, v.variables);
+      }
+    }
+    const ok = !ligne.erreur && ligne.resultats.every(x => x.ok);
+    if (ok) execution.reussis++; else execution.echoues++;
+    execution.requetes.push(ligne);
+  }
+  execution.duree = Date.now() - debut;
+  return execution;
+}
+
+function rapportExecution(x) {
+  const box = el('div', { class: 'find ' + (x.echoues ? 'warn' : 'info') });
+  box.appendChild(el('h4', { text: tp('Collection : {ok} requete(s) reussie(s), {ko} en echec, en {d}', { ok: x.reussis, ko: x.echoues, d: ms(x.duree) }) }));
+  for (const r of x.requetes) {
+    const bon = !r.erreur && r.resultats.every(y => y.ok);
+    add(box, kv((bon ? '✓ ' : '✗ ') + r.nom, r.erreur ? r.erreur : r.statut + '  ·  ' + ms(r.duree) + '  ·  ' + tp('{ok} sur {n} tests', { ok: r.resultats.filter(y => y.ok).length, n: r.resultats.length }), { hl: !bon }));
+    for (const y of r.resultats.filter(z => !z.ok)) box.appendChild(el('p', { class: 'note warn', text: '✗ ' + y.texte + (y.erreur ? '  —  ' + te(y.erreur) : '') }));
+  }
+  box.appendChild(el('div', { class: 'actions' }, [
+    button('Copier le rapport (Markdown)', () => copy(rapportMarkdown(x, t), 'Rapport copie')),
+    button('Copier en JUnit XML', () => copy(rapportJunit(x), 'Rapport copie'))
   ]));
   return box;
 }
