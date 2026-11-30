@@ -8,10 +8,10 @@
  */
 import { el, frag, kv, sec, add, button } from '../lib/dom.js';
 import { t, tp, te } from '../lib/i18n.js';
-import { cmd, toast, copy } from '../app.js';
+import { state, cmd, toast, copy, saveConfig } from '../app.js';
 import { ecrireValeurJson } from '../lib/json-exact.js';
 import {
-  lireDescription, filtrerOperations, requeteDOperation, curlDOperation, controlerDescription, parEtiquette, ressembleOpenApi
+  lireDescription, filtrerOperations, requeteDOperation, curlDOperation, controlerDescription, parEtiquette, ressembleOpenApi, reglesDeSimulation
 } from '../lib/openapi.js';
 import { envoiPermis, boutonAutoriser } from './tools-requete.js';
 import { ouvrir } from './tools.js';
@@ -112,6 +112,14 @@ export function panneauApi(entree, etat, redessiner) {
   add(carte, kv('Operations', desc.operations.length, { always: true }));
   add(carte, kv('Schemas', Object.keys(desc.schemas).length, { always: true }));
   add(carte, kv('Schemas de securite', Object.keys(desc.securites).map(n => n + ' (' + ((desc.securites[n] || {}).type || '?') + ')').join(', ')));
+  /* Chaque operation simulee par une regle « mock », creee desactivee. */
+  carte.appendChild(el('div', { class: 'actions' }, [button('Creer les simulations (regles)', async () => {
+    const regles = reglesDeSimulation(desc, { serveur: etat.apiServeur });
+    if (!regles.length) return toast('Aucune operation a simuler', false);
+    const existantes = ((state.config && state.config.rules) || []).filter(x => !String(x.name || '').startsWith('OpenAPI — ') || !regles.some(n => n.name === x.name));
+    const config = await saveConfig({ rules: [...existantes, ...regles] });
+    if (config) toast(tp('{n} regle(s) de simulation creee(s), desactivees : activez-les dans la vue Regles', { n: regles.length }));
+  })]));
   box.appendChild(carte);
   if (!desc.serveurs.includes(etat.apiServeur)) etat.apiServeur = desc.serveurs[0];
   const serveur = el('select', { dataset: { champ: 'api-serveur' } });

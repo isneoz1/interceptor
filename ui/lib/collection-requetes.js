@@ -42,7 +42,8 @@ function requetePropre(r) {
     methode: /^[A-Z]+$/.test(methode) ? methode : 'GET',
     url: String(r.url || ''),
     entetes: String(r.entetes || ''),
-    corps: String(r.corps || '')
+    corps: String(r.corps || ''),
+    tests: String(r.tests || '')
   };
 }
 

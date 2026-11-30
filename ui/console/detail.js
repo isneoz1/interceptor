@@ -13,6 +13,7 @@ import * as more from './detail-more.js';
 import { replayPanel } from './replay.js';
 import { currentRows } from './requests.js';
 import { GENERATOR_MENU } from '../../background/export/codegen.js';
+import { texteDuCorps } from '../../background/lib/util.js';
 
 const TABS = [
   { key: 'resume',   label: 'Resume',      render: parts.resume },
@@ -261,7 +262,7 @@ async function copyAs(kind) {
   if (kind === 'url') {
     text = current.finalUrl || current.url;
   } else if (kind === 'reqbody') {
-    text = current.requestBody && current.requestBody.text;
+    text = texteDuCorps(current.requestBody, current.requestHeaders);
     if (!text) return toast('Cette requete ne transporte pas de corps texte', false);
   } else if (kind === 'resbody') {
     text = current.responseBody && current.responseBody.text;

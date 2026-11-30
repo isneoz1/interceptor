@@ -8,7 +8,7 @@
  * ligne (chaine `redirects`), ce qui elimine par construction les doublons de
  * redirection que produisent la plupart des outils.
  */
-import { B, headerGet, parseContentType, hostOf, pathOf, schemeOf } from '../lib/util.js';
+import { B, headerGet, parseContentType, hostOf, pathOf, schemeOf, texteFormulaire } from '../lib/util.js';
 import { config } from '../core/config.js';
 import { store } from '../core/store.js';
 import { correlator } from '../core/dedup.js';
@@ -181,6 +181,10 @@ export function startWebRequest() {
 
     if (rec.requestBody && !rec.requestBody.contentType) {
       rec.requestBody.contentType = headerGet(details.requestHeaders, 'content-type') || '';
+      /* Un formulaire multipart se recompose avec sa frontiere, maintenant connue. */
+      if (rec.requestBody.kind === 'formData' && rec.requestBody.formData && /multipart\/form-data/i.test(rec.requestBody.contentType)) {
+        rec.requestBody.text = texteFormulaire(rec.requestBody.formData, rec.requestBody.contentType);
+      }
     }
 
     const verdict = applyRules(rec, 'onBeforeSendHeaders', details);

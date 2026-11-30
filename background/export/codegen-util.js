@@ -4,6 +4,7 @@
  * porte les briques communes (entetes utilisables, corps, echappement par
  * langage) reutilisees par tous les generateurs. Rien n est execute ici.
  */
+import { texteDuCorps } from '../lib/util.js';
 
 export const NL = String.fromCharCode(10);
 
@@ -23,8 +24,10 @@ export function headerMap(rec) {
   return out;
 }
 
+/* Le corps tel qu il est parti : un formulaire capture avant la 6.4 (une ligne
+   par champ) est reconstruit, sinon la commande generee enverrait un corps faux. */
 export function bodyText(rec) {
-  return rec.requestBody && rec.requestBody.text ? rec.requestBody.text : null;
+  return texteDuCorps(rec.requestBody, rec.requestHeaders);
 }
 
 export function contentType(rec) {

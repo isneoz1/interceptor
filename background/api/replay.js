@@ -13,6 +13,7 @@
 import { config } from '../core/config.js';
 import { store } from '../core/store.js';
 import { analyze } from '../core/analyzer.js';
+import { texteDuCorps } from '../lib/util.js';
 
 export const replayStats = { sent: 0, failed: 0 };
 
@@ -58,7 +59,7 @@ export async function replay({ id, overrides = {} }) {
 
   const body = overrides.body != null
     ? String(overrides.body)
-    : (source && source.requestBody && source.requestBody.text) || null;
+    : (source && texteDuCorps(source.requestBody, source.requestHeaders)) || null;
 
   const init = {
     method,

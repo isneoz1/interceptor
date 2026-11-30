@@ -8,6 +8,7 @@ import {
   NL, target, usableHeaders, headerMap, bodyText, shQuote, psQuote, cmdQuote, jsQuote
 } from './codegen-util.js';
 import { CLIENTS, CLIENT_MENU } from './codegen-clients.js';
+import { TESTS_GENERATEURS, TESTS_MENU, TESTS_FICHIERS, TESTS_LOTS } from './codegen-tests.js';
 import { t, tp } from '../../ui/lib/i18n.js';
 
 /* ------------------------------ Ligne de commande ------------------------- */
@@ -186,7 +187,8 @@ export const GENERATORS = {
   'http-response': toHttpResponse,
   markdown: toMarkdown,
   json: rec => JSON.stringify(rec, (k, v) => (k === '_tlKeys' ? undefined : v), 2),
-  ...CLIENTS
+  ...CLIENTS,
+  ...TESTS_GENERATEURS
 };
 
 /** Menu groupe affiche dans « Copier » et « Exporter » : { head } ou [cle, libelle]. */
@@ -199,6 +201,7 @@ export const GENERATOR_MENU = [
   ['fetch', 'fetch (JavaScript)'], ['node', 'Node.js'],
   ['python', 'Python requests'], ['python-http', 'Python http.client'],
   ...CLIENT_MENU,
+  ...TESTS_MENU,
   { head: 'Brut et documentation' },
   ['http', 'Requete HTTP brute'], ['http-response', 'Reponse HTTP brute'],
   ['markdown', 'Fiche Markdown'], ['json', 'Enregistrement JSON complet']
@@ -252,7 +255,8 @@ export const GENERATOR_FILES = {
   xhr: ['js', 'text/javascript', '//'],
   httpx: ['py', 'text/x-python', '#'],
   k6: ['js', 'text/javascript', '//'],
-  ansible: ['yml', 'text/yaml', '#']
+  ansible: ['yml', 'text/yaml', '#'],
+  ...TESTS_FICHIERS
 };
 
 /**
@@ -270,9 +274,11 @@ export function generateScript(kind, records) {
     return { content: body, extension, mime };
   }
 
+  const title = tp('SWIFT (by D4RK) — requetes : {n}', { n: records.length });
+  /* Une suite de tests : un seul import et un seul bloc pour tout le lot. */
+  if (TESTS_LOTS[kind]) return { content: TESTS_LOTS[kind](records, title), extension, mime };
   const head = [];
   if (shebang) head.push(shebang);
-  const title = tp('SWIFT (by D4RK) — requetes : {n}', { n: records.length });
   head.push(comment ? comment + ' ' + title : title, '');
   const parts = records.map(r => generate(kind, r) + NL);
   return { content: head.concat(parts).join(NL), extension, mime };

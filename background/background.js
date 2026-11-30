@@ -16,6 +16,7 @@ import { startPersistence } from './core/persist.js';
 import { startRpc, startBroadcast, collectStats } from './api/rpc.js';
 import { ouvrirSurface, suivreFenetre, normaliserEmplacement } from './api/surface.js';
 import { MENUS_SWIFT } from './api/menus.js';
+import { demarrerSurveillance } from './core/surveillance.js';
 import { setLang, lang, t, tp } from '../ui/lib/i18n.js';
 // Installe la promotion des observations orphelines : une observation sans
 // equivalent reseau devient sa propre ligne plutot que d etre perdue.
@@ -58,6 +59,7 @@ async function boot() {
   startBadge();
   startAutoAnalysis();
   startNotifications();
+  demarrerSurveillance();
   applyIconBehaviour();
   suivreFenetre();
   buildMenus();

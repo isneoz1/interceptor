@@ -29,6 +29,8 @@ import { FILE_COMMANDS } from './files.js';
 import { TOOLING_COMMANDS } from './tooling.js';
 import { ENQUETE_COMMANDS } from './enquete.js';
 import { ENQUETE_PLUS_COMMANDS } from './enquete-plus.js';
+import { ANALYSES_COMMANDS } from './analyses.js';
+import { SURVEILLANCE_COMMANDS } from '../core/surveillance.js';
 import { SURFACE_COMMANDS, ouvrirSurface } from './surface.js';
 import { config, DEFAULTS } from '../core/config.js';
 import { journal } from '../core/debug.js';
@@ -76,6 +78,8 @@ const COMMANDS = {
   ...TOOLING_COMMANDS,
   ...ENQUETE_COMMANDS,
   ...ENQUETE_PLUS_COMMANDS,
+  ...ANALYSES_COMMANDS,
+  ...SURVEILLANCE_COMMANDS,
   ...SURFACE_COMMANDS,
 
   snapshot: ({ tabId = null, limit = 0 }) => ({

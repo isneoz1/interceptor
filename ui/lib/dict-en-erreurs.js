@@ -7,6 +7,7 @@
  * {nom} est recopie tel quel, {@nom} est traduit a son tour.
  */
 import { MODELES_OUTILS63 } from './dict-en-outils63.js';
+import { MODELES_OUTILS64 } from './dict-en-outils64.js';
 
 export const EN_ERREURS = {
   /* ------------------------------- Octets ---------------------------------- */
@@ -419,5 +420,6 @@ export const MODELES_ERREURS = {
   'pas de reponse en {n} s': 'no response in {n} s',
   'champ inconnu : {nom}': 'unknown field: {nom}',
   /* 6.3 */
-  ...MODELES_OUTILS63
+  ...MODELES_OUTILS63,
+  ...MODELES_OUTILS64
 };

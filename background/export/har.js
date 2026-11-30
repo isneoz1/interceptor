@@ -1,7 +1,7 @@
 /* Export HAR 1.2 — SWIFT (by D4RK)
  * Format standard, relisible par Firefox DevTools, Charles, Fiddler, Postman...
  */
-import { B, headerGet, parseContentType } from '../lib/util.js';
+import { B, headerGet, parseContentType, texteDuCorps } from '../lib/util.js';
 import { t, tp } from '../../ui/lib/i18n.js';
 
 /* La version installee, lue dans le manifeste : jamais une constante ecrite a
@@ -33,7 +33,7 @@ function cookiesOf(rec) {
 function postDataOf(rec) {
   if (!rec.requestBody) return undefined;
   const mime = rec.requestBody.contentType || 'application/octet-stream';
-  const out = { mimeType: mime, text: rec.requestBody.text || '' };
+  const out = { mimeType: mime, text: texteDuCorps(rec.requestBody, rec.requestHeaders) || '' };
   if (rec.requestBody.formData) {
     out.params = Object.entries(rec.requestBody.formData).flatMap(
       ([name, vals]) => vals.map(value => ({ name, value: String(value) }))

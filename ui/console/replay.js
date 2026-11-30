@@ -8,6 +8,7 @@ import { el, clear, frag, kv, sec, add } from '../lib/dom.js';
 import { bytes, ms, clock, pretty } from '../lib/format.js';
 import { state, cmd, toast, copy, saveConfig } from '../app.js';
 import { t, tp } from '../lib/i18n.js';
+import { texteDuCorps } from '../../background/lib/util.js';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
@@ -54,7 +55,7 @@ export function replayPanel(rec, onDone) {
   const headers = el('textarea', { class: 'field', spellcheck: 'false', rows: '7' });
   headers.value = headersToText(rec.requestHeaders);
   const body = el('textarea', { class: 'field', spellcheck: 'false', rows: '5' });
-  body.value = (rec.requestBody && rec.requestBody.text) || '';
+  body.value = texteDuCorps(rec.requestBody, rec.requestHeaders) || '';
 
   const form = el('div', { class: 'rule-grid' }, [
     el('label', {}, [t('Methode'), method]),
@@ -74,7 +75,7 @@ export function replayPanel(rec, onDone) {
     method.value = rec.method;
     url.value = rec.finalUrl || rec.url;
     headers.value = headersToText(rec.requestHeaders);
-    body.value = (rec.requestBody && rec.requestBody.text) || '';
+    body.value = texteDuCorps(rec.requestBody, rec.requestHeaders) || '';
     toast('Valeurs d origine restaurees');
   });
 

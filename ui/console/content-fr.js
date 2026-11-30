@@ -274,7 +274,7 @@ export const LESSONS = [
     title: 'La boite a outils',
     goal: 'Decoder, verifier et fabriquer une valeur, sans rien envoyer',
     body: [
-      { p: 'Un seul **texte de travail**, quarante-six onglets qui le regardent. On colle une valeur une fois — depuis le presse-papiers, depuis le menu contextuel d une ligne, ou depuis le bouton « Boite a outils » d un corps de reponse — et chaque outil travaille dessus.' },
+      { p: 'Un seul **texte de travail**, cinquante-deux onglets qui le regardent. On colle une valeur une fois — depuis le presse-papiers, depuis le menu contextuel d une ligne, ou depuis le bouton « Boite a outils » d un corps de reponse — et chaque outil travaille dessus.' },
       { p: 'Tout se calcule dans la page. Seule la famille Interroger le reseau emet quelque chose, et seulement sur votre clic.' },
       { ul: [
         '**Transformer** : 141 transformations. « Tout essayer » applique chaque decodage (sauf DNS et WebAuthn) et ne garde que les resultats lisibles — c est la bonne premiere action sur une valeur inconnue.',
@@ -288,7 +288,8 @@ export const LESSONS = [
         '**Verifier un site**, **Client GraphQL**, **Flux HTTP (SSE)**, **Whois (RDAP)** : un site juge en un clic, une API lue par son schema, un flux suivi en direct, un domaine et son proprietaire.',
         '**Suivre les redirections**, **Certificats emis**, **Tester le CORS**, **Lire un robots.txt** : un lien lu sans cliquer, les certificats d un domaine, une erreur CORS expliquee, les robots qu un site laisse entrer.',
         '**Explorer une API**, **Comparer deux HAR**, **En-tetes d un e-mail** : une API essayee depuis sa description, deux chargements compares, un courriel suspect juge.',
-        '**Chaine de certificats**, **Cle et CSR**, **Signature de webhook**, **Types depuis JSON**, **En-tetes de securite** : la PKI, les webhooks, les types et la configuration du serveur, faits dans le navigateur.'
+        '**Chaine de certificats**, **Cle et CSR**, **Signature de webhook**, **Types depuis JSON**, **En-tetes de securite** : la PKI, les webhooks, les types et la configuration du serveur, faits dans le navigateur.',
+        '**Bilan complet**, **Confidentialite d un site**, **Performance d une page**, **Connexions OAuth**, **Cookies du navigateur**, **Surveillance** : un site juge en un clic, ce qu il fait de vous, sa vitesse, ses connexions, ses cookies — et ce qui change, surveille.'
       ] },
       { p: 'Un resultat se reprend comme entree d un autre outil : on enchaine les etapes sans jamais recopier a la main.' },
       { p: 'Vous ne savez pas quel outil prendre ? Sous le texte de travail, la ligne **Ce texte ressemble a** le propose : un clic y mene.' }
